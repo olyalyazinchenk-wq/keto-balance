@@ -19,6 +19,7 @@ interface TariffConfig {
   badge: string;
   title: string;
   price: number;
+  priceStars?: number;
   periodLabel: string;
   description: string;
   isPopular?: boolean;
@@ -43,6 +44,29 @@ const DEFAULT_TARIFFS: TariffConfig[] = [
     ],
   },
 ];
+
+function buildTariffList(availableProducts?: SubscriptionProduct[]): TariffConfig[] {
+  if (!availableProducts || availableProducts.length === 0) {
+    return DEFAULT_TARIFFS;
+  }
+  return availableProducts.map((prod) => {
+    const fallback = DEFAULT_TARIFFS.find((t) => t.id === prod.id);
+    const formattedRub = prod.price_rub.toLocaleString('ru-RU');
+    const periodDays = prod.period_days ?? 30;
+    const periodSuffix = prod.period === 'month' ? ` / ${periodDays} дней` : '';
+    return {
+      id: prod.id,
+      badge: prod.badge || fallback?.badge || 'ТАРИФ',
+      title: prod.title || fallback?.title || prod.id,
+      price: prod.price_rub,
+      priceStars: prod.price_stars,
+      periodLabel: `${formattedRub} ₽${periodSuffix}`,
+      description: prod.description || fallback?.description || '',
+      isPopular: fallback?.isPopular ?? prod.id === 'sub_month',
+      highlights: fallback?.highlights || [],
+    };
+  });
+}
 
 export const PaywallModal: React.FC<PaywallModalProps> = ({
   isOpen,
@@ -90,6 +114,9 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
   if (!isOpen) return null;
 
+  const tariffs = buildTariffList(availableProducts);
+  const selectedTariff = tariffs.find((t) => t.id === selectedTariffId) || tariffs[0];
+
   const handleSelectTariff = (tariffId: string) => {
     setSelectedTariffId(tariffId);
     triggerHaptic('selection');
@@ -103,7 +130,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
     try {
       const token = sessionToken || '';
       // 1. Initiate purchase order
-      const initResp = await purchaseSubscription(token, selectedTariffId);
+      const initResp = await purchaseSubscription(token, selectedTariff.id);
 
       // 2. In demo preview mode only, complete demo payment
       if (isDemo && initResp.order_id) {
@@ -151,7 +178,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
       const token = sessionToken || '';
       if (!token) throw new Error('Для проверки доступа откройте приложение заново.');
       if (token) {
-        const initResp = await purchaseSubscription(token, selectedTariffId || 'sub_month');
+        const initResp = await purchaseSubscription(token, selectedTariff.id);
         const confirmResp = await confirmDemoPayment(token, initResp.order_id);
         triggerHaptic('success');
         onSuccess(confirmResp.subscription);
@@ -165,8 +192,6 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
     }
 
   };
-
-  const selectedTariff = DEFAULT_TARIFFS.find((t) => t.id === selectedTariffId) || DEFAULT_TARIFFS[0];
 
   return (
     <div
@@ -272,8 +297,8 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             <div className="text-xs font-bold uppercase tracking-wider text-[var(--kb-text-3)]">
               Утверждённый тариф:
             </div>
-            {DEFAULT_TARIFFS.map((tariff) => {
-              const isSelected = selectedTariffId === tariff.id;
+            {tariffs.map((tariff) => {
+              const isSelected = selectedTariff.id === tariff.id;
               const isCurrent = currentTier === tariff.id;
               return (
                 <div
@@ -310,14 +335,16 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                     {tariff.description}
                   </p>
 
-                  <ul className="mt-3 pt-3 border-t border-[var(--kb-border)] space-y-1 text-xs text-[var(--kb-text-2)] animate-fade-in">
-                    {tariff.highlights.map((item, idx) => (
-                      <li key={idx} className="flex items-start gap-1.5">
-                        <span className="text-[var(--kb-primary)] text-[10px] mt-0.5">●</span>
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  {tariff.highlights.length > 0 && (
+                    <ul className="mt-3 pt-3 border-t border-[var(--kb-border)] space-y-1 text-xs text-[var(--kb-text-2)] animate-fade-in">
+                      {tariff.highlights.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-1.5">
+                          <span className="text-[var(--kb-primary)] text-[10px] mt-0.5">●</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
 
                   {isCurrent && (
                     <div className="mt-2 text-[11px] font-semibold text-[var(--kb-primary)]">

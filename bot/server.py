@@ -13,12 +13,6 @@ from typing import Any, Dict, Optional
 
 logger = logging.getLogger("KetoServer")
 
-PRODUCT_STARS: Dict[str, int] = {
-    "sub_month": 1000,
-    "plateau_guide": 250,
-    "vip_care": 7500,
-}
-
 def answer_pre_checkout_query(
     bot_token: str,
     pre_checkout_query_id: str,
@@ -74,7 +68,7 @@ from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 import uvicorn
 
-from bot.config import PRODUCTS, ALL_PRODUCTS, ADMIN_ID
+from bot.config import PRODUCTS, ALL_PRODUCTS, PRODUCT_STARS, ADMIN_ID, get_product_stars, serialize_product
 from bot.app_settings import AppSettings, get_settings
 from bot.auth import parse_and_validate_init_data, AuthError, TokenExpiredError, InvalidSignatureError
 from bot.app_models import (
@@ -314,8 +308,8 @@ def create_app(
                 answer_pre_checkout_query(bot_token, pcq_id, ok=False, error_message="Заказ не найден")
                 return JSONResponse(status_code=404, content={"ok": False, "error": "Order not found"})
 
-            expected_stars = PRODUCT_STARS.get(order.get("product_id"), 1000)
-            if pcq.get("currency") != "XTR" or pcq.get("total_amount") != expected_stars:
+            expected_stars = get_product_stars(order.get("product_id"))
+            if expected_stars is None or pcq.get("currency") != "XTR" or pcq.get("total_amount") != expected_stars:
                 answer_pre_checkout_query(bot_token, pcq_id, ok=False, error_message="Неверная сумма или валюта")
                 return JSONResponse(status_code=400, content={"ok": False, "error": "Amount or currency mismatch"})
 
@@ -343,8 +337,8 @@ def create_app(
                 raise HTTPException(status_code=400, detail="Invalid currency: expected XTR")
 
             # Validate total amount (Stars)
-            expected_stars = PRODUCT_STARS.get(order.get("product_id"), 1000)
-            if succ.get("total_amount") != expected_stars:
+            expected_stars = get_product_stars(order.get("product_id"))
+            if expected_stars is None or succ.get("total_amount") != expected_stars:
                 raise HTTPException(status_code=400, detail="Payment amount mismatch")
 
             # Validate user identity
@@ -544,17 +538,7 @@ def create_app(
                     is_premium = True
 
         available_catalog = PRODUCTS
-        available_products = [
-            {
-                "id": p["id"],
-                "title": p["title"],
-                "price_rub": p["price"],
-                "period": "month" if "month" in p["id"] or p["id"] == "vip_care" else "one_time",
-                "description": p.get("description", ""),
-                "badge": p.get("badge", ""),
-            }
-            for p in available_catalog.values()
-        ]
+        available_products = [serialize_product(p) for p in available_catalog.values()]
 
         return SubscriptionReadV1(
             is_premium=is_premium,
@@ -601,12 +585,15 @@ def create_app(
         )
         payment_url = None
         if not demo_mode and active_settings.telegram_bot_token:
+            stars_amount = get_product_stars(payload.product_id)
+            if stars_amount is None:
+                raise HTTPException(status_code=400, detail=f"Stars pricing is not configured for '{payload.product_id}'")
             payment_url = create_star_invoice_link(
                 bot_token=active_settings.telegram_bot_token,
                 title=f"Кето Баланс: {prod['title']}",
                 description=prod.get("description", "Подписка на 1 месяц"),
                 payload=order_id,
-                stars_amount=1000,
+                stars_amount=stars_amount,
                 app_stage=active_settings.app_stage,
             )
         return PurchaseInitResponseV1(
@@ -651,17 +638,7 @@ def create_app(
             if (active_settings.is_production or active_settings.app_stage in ("production", "staging"))
             else ALL_PRODUCTS
         )
-        available_products = [
-            {
-                "id": p["id"],
-                "title": p["title"],
-                "price_rub": p["price"],
-                "period": "month" if "month" in p["id"] or p["id"] == "vip_care" else "one_time",
-                "description": p.get("description", ""),
-                "badge": p.get("badge", ""),
-            }
-            for p in available_catalog.values()
-        ]
+        available_products = [serialize_product(p) for p in available_catalog.values()]
 
         is_prem = False
         if sub and sub.get("status") == "active":

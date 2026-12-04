@@ -401,10 +401,15 @@ async def tariffs_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def paysupport_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    text = ('Поддержка по оплате и подписке\n\nРеальные платежи пока отключены. '
-            'Планируемый доступ — 990 ₽ за 30 дней, без автоматического продления. '
-            'Сумма в Telegram Stars будет согласована перед запуском. '
-            'Вопросы об оплате и возврате: /ask.')
+    from bot.config import PRODUCTS
+    sub = PRODUCTS["sub_month"]
+    period_days = sub.get("period_days", 30)
+    text = (
+        'Поддержка по оплате и подписке\n\nРеальные платежи пока отключены. '
+        f"Планируемый доступ — {sub['price']} ₽ за {period_days} дней, без автоматического продления. "
+        'Сумма в Telegram Stars будет согласована перед запуском. '
+        'Вопросы об оплате и возврате: /ask.'
+    )
     keyboard = InlineKeyboardMarkup([[webapp_button('Открыть приложение')],
         [InlineKeyboardButton('Личный вопрос Ольге', callback_data='ask_menu')]])
     if update.callback_query:
@@ -840,9 +845,9 @@ async def pre_checkout_handler(
         await query.answer(ok=False, error_message="Заказ не найден")
         return
 
-    from bot.server import PRODUCT_STARS
-    expected_stars = PRODUCT_STARS.get(order.get("product_id"), 1000)
-    if query.currency != "XTR" or query.total_amount != expected_stars:
+    from bot.config import get_product_stars
+    expected_stars = get_product_stars(order.get("product_id"))
+    if expected_stars is None or query.currency != "XTR" or query.total_amount != expected_stars:
         await query.answer(ok=False, error_message="Неверная сумма или валюта")
         return
 
@@ -875,7 +880,7 @@ async def successful_payment_handler(
     actual_db = Path(db_path) if db_path is not None else get_settings().db_path
 
     from bot.app_db import get_order, complete_order, get_user_subscription
-    from bot.server import PRODUCT_STARS
+    from bot.config import get_product_stars
 
     order = get_order(db_path=actual_db, order_id=order_id)
     if not order:
@@ -890,8 +895,8 @@ async def successful_payment_handler(
         logger.error("Invalid currency %s for order %s", succ.currency, order_id)
         return
 
-    expected_stars = PRODUCT_STARS.get(order.get("product_id"), 1000)
-    if succ.total_amount != expected_stars:
+    expected_stars = get_product_stars(order.get("product_id"))
+    if expected_stars is None or succ.total_amount != expected_stars:
         logger.error("Amount mismatch: got %s, expected %s", succ.total_amount, expected_stars)
         return
 

@@ -6,6 +6,34 @@ type MonthlyCatalogMetadata = {
   accessible: boolean;
 };
 
+/**
+ * When the calendar rolls into a month whose catalog is still locked/draft,
+ * align the default draft month to the latest explicitly accessible monthly
+ * catalog so new users are never blocked on a disabled default selection.
+ */
+export function resolveAccessibleDraftMonth(
+  currentDraftMonth: string,
+  registry: readonly MonthlyCatalogMetadata[],
+): string {
+  const accessibleMonths = registry
+    .filter(
+      (entry): entry is MonthlyCatalogMetadata & { catalog_month: string } =>
+        entry.accessible === true &&
+        typeof entry.catalog_month === 'string' &&
+        /^\d{4}-(0[1-9]|1[0-2])$/.test(entry.catalog_month),
+    )
+    .map((entry) => entry.catalog_month)
+    .sort();
+
+  if (accessibleMonths.length === 0) {
+    return currentDraftMonth;
+  }
+  if (accessibleMonths.includes(currentDraftMonth)) {
+    return currentDraftMonth;
+  }
+  return accessibleMonths[accessibleMonths.length - 1];
+}
+
 /** New monthly plans require an exact, explicitly accessible registry entry. */
 export async function loadMonthlyCatalog(
   month: string | undefined,
