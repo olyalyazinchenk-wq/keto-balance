@@ -41,6 +41,15 @@ const KNOWN_ALLERGY_MAP: Record<string, AllergyCategory> = {
   "nut": "nuts",
 };
 
+const EGGS_KEYWORDS = [
+  "яиц",
+  "яичн",
+  "яйц",
+  "майонез",
+  "желт",
+  "омлет",
+];
+
 const DAIRY_KEYWORDS = [
   "сыр",
   "сливк",
@@ -126,7 +135,7 @@ function containsAnyKeyword(text: string, keywords: string[]): boolean {
 function ingredientHasAllergen(ingNorm: string, cat: AllergyCategory): boolean {
   switch (cat) {
     case "eggs":
-      return ingNorm.includes("яиц") || ingNorm.includes("яичн") || ingNorm.includes("яйц");
+      return containsAnyKeyword(ingNorm, EGGS_KEYWORDS);
     case "dairy": {
       // 1. Убираем "сырокопчёный", "сыровяленый", "сырой" (корень "сыр" = сырой/необработанный, а не молочный сыр)
       let dairyInspect = ingNorm

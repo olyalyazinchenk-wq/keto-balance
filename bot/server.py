@@ -135,6 +135,8 @@ from bot.app_db import (
     get_catalog_snapshot,
     get_admin_status,
     RecipePublicationValidationError,
+    record_product_event,
+    get_funnel_summary,
 )
 from bot.safety import evaluate_contraindications
 from bot import support_queue
@@ -194,6 +196,12 @@ def create_app(
         redoc_url=None if disable_docs else "/redoc",
         openapi_url=None if disable_docs else "/openapi.json",
     )
+
+    def _safe_record_event(user_id: int, event_name: str, source_tag: Optional[str] = None) -> None:
+        try:
+            record_product_event(user_id=user_id, event_name=event_name, source_tag=source_tag, db_path=active_db)
+        except Exception:
+            pass
     resolved_dist = Path(dist_dir).resolve() if dist_dir is not None else DEFAULT_DIST_DIR
     active_db = db_path if db_path is not None else active_settings.db_path
     catalog_service = CatalogService(dist_dir=resolved_dist, provider=catalog_provider, app_stage=active_settings.app_stage, db_path=db_path)
@@ -429,6 +437,7 @@ def create_app(
             else active_settings.auth_max_age_seconds
         )
         create_session(user_id, token, expires_in_seconds=session_ttl, db_path=active_db)
+        _safe_record_event(user_id, "session_opened")
         return SessionResponse(session_token=token, user_id=user_id, username=username, first_name=first_name)
 
     if active_settings.allow_demo_auth and active_settings.app_stage == "test":
@@ -823,7 +832,10 @@ def create_app(
                 )
                 payload.state.shopping_stale = not is_consistent
         try:
-            return save_pilot_user(target_uid, payload.model_dump(), db_path=active_db)
+            save_result = save_pilot_user(target_uid, payload.model_dump(), db_path=active_db)
+            if payload.state and payload.state.menu:
+                _safe_record_event(target_uid, "menu_saved")
+            return save_result
         except StaleRevisionError as e:
             raise HTTPException(status_code=409, detail=str(e))
 
@@ -1183,6 +1195,34 @@ def create_app(
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e))
 
+    @app.post("/api/events")
+    def record_client_funnel_event(
+        payload: Dict[str, Any],
+        authorization: Optional[str] = Header(None),
+        x_user_id: Optional[int] = Header(None),
+        user_id: Optional[int] = Query(None),
+    ):
+        target_uid = extract_authenticated_user_id(authorization, x_user_id, user_id)
+        event_name = payload.get("event_name") if isinstance(payload, dict) else None
+        if not isinstance(event_name, str) or event_name not in ("paywall_opened", "guide_opened", "lifehacks_opened"):
+            raise HTTPException(status_code=400, detail="Unsupported event_name")
+        source_tag = payload.get("source_tag") if isinstance(payload, dict) else None
+        recorded = record_product_event(
+            user_id=target_uid,
+            event_name=event_name,
+            source_tag=source_tag if isinstance(source_tag, str) else None,
+            db_path=active_db,
+        )
+        return {"ok": recorded}
+
+    @app.get("/api/admin/funnel-summary")
+    def admin_funnel_summary(
+        days: int = Query(30, ge=1, le=365),
+        authorization: Optional[str] = Header(None),
+    ):
+        extract_admin_user_id(authorization)
+        return get_funnel_summary(days=days, db_path=active_db)
+
     @app.get("/api/admin/status")
     def admin_status(authorization: Optional[str] = Header(None)):
         extract_admin_user_id(authorization)
@@ -1236,6 +1276,8 @@ def create_app(
             headers = {}
             if rel_path.startswith("assets/"):
                 headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            elif rel_path.startswith("media/"):
+                headers["Cache-Control"] = "public, max-age=604800"
             elif rel_path == "index.html" or rel_path == "":
                 headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
             return FileResponse(resolved, headers=headers)

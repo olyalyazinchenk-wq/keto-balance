@@ -232,9 +232,22 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     get_or_create_user(user.id, user.username, user.first_name)
     welcome_text = "🌿 <b>Добро пожаловать в КетоБаланс</b>\n\nРацион на календарный месяц, блюда, покупки и обучение — в одном приложении. Личный вопрос Ольге: /ask."
-    
-    if context.args and len(context.args) > 0:
-        arg = context.args[0].lower()
+
+    raw_source = context.args[0] if (context.args and len(context.args) > 0) else None
+    try:
+        from bot.app_db import record_product_event
+        from bot.app_settings import get_settings
+        record_product_event(
+            user_id=user.id,
+            event_name="bot_start",
+            source_tag=raw_source,
+            db_path=get_settings().db_path,
+        )
+    except Exception:
+        pass
+
+    if raw_source:
+        arg = raw_source.lower()
         if "plateau" in arg or "plato" in arg:
             await current_app_route(update, "Учебные материалы находятся в приложении. Вопросы о самочувствии — лично Ольге через /ask.")
             return

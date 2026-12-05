@@ -181,4 +181,15 @@ test('Recipe eligibility and safety filtering (P05)', async (t) => {
     };
     assert.equal(isRecipeAllowed(ambiguousPlant, dairyProfile), false, 'Ambiguous composition must be refused');
   });
+
+  await t.test('egg allergy blocks mayonnaise and egg yolk derivatives (k25 safety)', () => {
+    const eggProfile = { mode: 'keto', allergies: ['Яйца'], disliked: [] };
+    const caesarWithMayo = {
+      id: 'k25',
+      title: 'Кето «Цезарь» с курицей и пармезаном',
+      mode: 'keto',
+      ing: [['Куриное филе обжаренное', '250 г'], ['Домашний кето-майонез', '2 ст. л.']]
+    };
+    assert.equal(isRecipeAllowed(caesarWithMayo, eggProfile), false, 'Mayonnaise must be blocked when eggs are excluded');
+  });
 });

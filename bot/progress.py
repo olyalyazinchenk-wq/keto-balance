@@ -143,7 +143,13 @@ def register_progress_routes(app: FastAPI, db_path: Path, authenticate: Callable
         uid = authenticate(authorization, x_user_id, user_id)
         response.headers['Cache-Control'] = 'no-store'
         try:
-            return save_progress(uid, payload, db_path)
+            result = save_progress(uid, payload, db_path)
+            try:
+                from bot.app_db import record_product_event
+                record_product_event(uid, 'progress_logged', db_path=db_path)
+            except Exception:
+                pass
+            return result
         except StaleRevisionError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
