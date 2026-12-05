@@ -7,7 +7,9 @@ export interface SubscriptionProduct {
   id: string;
   title: string;
   price_rub: number;
+  price_stars?: number;
   period: 'month' | 'one_time' | string;
+  period_days?: number;
   description?: string;
   badge?: string;
 }

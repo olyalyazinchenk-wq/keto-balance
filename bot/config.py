@@ -99,13 +99,16 @@ def get_nutritionist_chat_id() -> int | None:
     return None
 
 
-# Продуктовая линейка для продажи (в релизе — строго один утверждённый тариф sub_month)
+# Продуктовая линейка для продажи (единый источник тарифов, цен и сумм в Telegram Stars)
 PRODUCTS = {
     "sub_month": {
         "id": "sub_month",
         "title": "👑 Подписка Кето Баланс Premium (1 месяц)",
         "description": "Рацион на календарный месяц, допущенные рецепты, замены, покупки и восемь учебных материалов. Дневник готовится отдельно.",
         "price": 990,
+        "stars": 1000,
+        "period": "month",
+        "period_days": 30,
         "badge": "Основной тариф 📱",
     },
 }
@@ -117,6 +120,9 @@ HISTORICAL_PRODUCTS = {
         "title": "⚡ Протокол «Выход из плато»",
         "description": "Пошаговое руководство по преодолению весового плато.",
         "price": 490,
+        "stars": 250,
+        "period": "one_time",
+        "period_days": 365,
         "badge": "Архивный гайд",
     },
     "vip_care": {
@@ -124,7 +130,36 @@ HISTORICAL_PRODUCTS = {
         "title": "💎 VIP-сопровождение",
         "description": "Индивидуальное ведение.",
         "price": 15000,
+        "stars": 7500,
+        "period": "month",
+        "period_days": 30,
         "badge": "Архивный тариф",
     },
 }
 ALL_PRODUCTS = {**HISTORICAL_PRODUCTS, **PRODUCTS}
+
+# Единая карта сумм в Telegram Stars (XTR), вычисляемая строго из ALL_PRODUCTS
+PRODUCT_STARS: dict[str, int] = {
+    pid: int(prod["stars"]) for pid, prod in ALL_PRODUCTS.items()
+}
+
+
+def get_product_stars(product_id: str | None) -> int | None:
+    """Возвращает сумму в Telegram Stars из единого каталога или None для неизвестного продукта."""
+    if not product_id or product_id not in ALL_PRODUCTS:
+        return None
+    return int(ALL_PRODUCTS[product_id]["stars"])
+
+
+def serialize_product(product: dict) -> dict:
+    """Единый формат тарифа для API /api/subscription и клиента."""
+    return {
+        "id": product["id"],
+        "title": product["title"],
+        "price_rub": int(product["price"]),
+        "price_stars": int(product["stars"]),
+        "period": product.get("period", "month" if "month" in product["id"] or product["id"] == "vip_care" else "one_time"),
+        "period_days": int(product.get("period_days", 30)),
+        "description": product.get("description", ""),
+        "badge": product.get("badge", ""),
+    }

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { loadTs } = require('../helpers/load-ts.cjs');
-const { loadMonthlyCatalog } = loadTs(path.resolve(__dirname, '../../src/adapters/monthlyCatalog.ts'));
+const { loadMonthlyCatalog, resolveAccessibleDraftMonth } = loadTs(path.resolve(__dirname, '../../src/adapters/monthlyCatalog.ts'));
 
 const month = '2027-01';
 const current = { catalog_id: 'november', catalog_month: '2026-11', recipes: [{ id: 'old' }], access: 'full' };
@@ -42,4 +42,21 @@ test('monthly selection rejects wrong IDs, wrong months, empty or preview respon
     await assert.rejects(() => loadMonthlyCatalog(month, [meta], current, async () => fetched));
   }
   await assert.rejects(() => loadMonthlyCatalog(month, [meta], current, async () => { throw new Error('offline'); }));
+});
+
+test('resolveAccessibleDraftMonth falls back to latest accessible month when calendar rolls into a locked draft month', () => {
+  const lockedDecRegistry = [
+    { catalog_id: 'released-catalog-202611-v1', catalog_month: '2026-11', accessible: true },
+    { catalog_id: 'released-catalog-202612-v1', catalog_month: '2026-12', accessible: false },
+  ];
+  assert.equal(resolveAccessibleDraftMonth('2026-12', lockedDecRegistry), '2026-11');
+  assert.equal(resolveAccessibleDraftMonth('2026-11', lockedDecRegistry), '2026-11');
+
+  const ownerRegistry = [
+    { catalog_id: 'released-catalog-202611-v1', catalog_month: '2026-11', accessible: true },
+    { catalog_id: 'released-catalog-202612-v1', catalog_month: '2026-12', accessible: true },
+  ];
+  assert.equal(resolveAccessibleDraftMonth('2026-12', ownerRegistry), '2026-12');
+  assert.equal(resolveAccessibleDraftMonth('2027-01', ownerRegistry), '2026-12');
+  assert.equal(resolveAccessibleDraftMonth('2026-12', []), '2026-12');
 });

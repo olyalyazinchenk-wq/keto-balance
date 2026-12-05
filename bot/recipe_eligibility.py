@@ -60,6 +60,15 @@ KNOWN_ALLERGY_MAP: Dict[str, str] = {
     "nut": "nuts",
 }
 
+EGGS_KEYWORDS: List[str] = [
+    "яиц",
+    "яичн",
+    "яйц",
+    "майонез",
+    "желт",
+    "омлет",
+]
+
 DAIRY_KEYWORDS: List[str] = [
     "сыр",
     "сливк",
@@ -148,7 +157,7 @@ def contains_any_keyword(text: str, keywords: List[str]) -> bool:
 
 def ingredient_has_allergen(ing_norm: str, cat: str) -> bool:
     if cat == "eggs":
-        return "яиц" in ing_norm or "яичн" in ing_norm or "яйц" in ing_norm
+        return contains_any_keyword(ing_norm, EGGS_KEYWORDS)
 
     elif cat == "dairy":
         # 1. Убираем "сырокопчёный", "сыровяленый", "сырой" (сырой/необработанный, а не молочный сыр)

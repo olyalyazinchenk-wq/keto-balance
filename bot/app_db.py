@@ -138,6 +138,20 @@ def _migrate_schema_if_needed(conn: sqlite3.Connection) -> None:
             )
         """)
 
+    # 8. product_events table (privacy-safe local funnel & channel attribution, zero external trackers)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS product_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            event_name TEXT NOT NULL,
+            source_tag TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+        )
+    """)
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_product_events_created ON product_events(created_at)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_product_events_user_event ON product_events(user_id, event_name)")
+
 def _migrate_support_queue(conn: sqlite3.Connection) -> None:
     """Additive migration; no existing ticket or user row is rewritten."""
     conn.execute("""
@@ -1462,4 +1476,118 @@ def get_admin_status(db_path: Optional[Path | str] = None) -> Dict[str, Any]:
             "draft_recipes": draft_recipes,
             "active_users": active_users,
             "active_subscriptions": active_subscriptions,
+        }
+
+
+# --- PRIVACY-SAFE LOCAL PRODUCT FUNNEL & CHANNEL ATTRIBUTION ---
+
+ALLOWED_PRODUCT_EVENTS = frozenset({
+    "bot_start",
+    "session_opened",
+    "menu_saved",
+    "progress_logged",
+    "paywall_opened",
+    "guide_opened",
+    "lifehacks_opened",
+})
+
+
+def sanitize_source_tag(raw: Optional[str]) -> Optional[str]:
+    """Нормализует метку источника (?start=post_...) к безопасному ASCII-ключу до 48 символов."""
+    if not raw or not isinstance(raw, str):
+        return None
+    import re
+    cleaned = re.sub(r"[^a-zA-Z0-9_-]", "", raw.strip().lower())[:48]
+    return cleaned or None
+
+
+def record_product_event(
+    user_id: int,
+    event_name: str,
+    source_tag: Optional[str] = None,
+    db_path: Optional[Path | str] = None,
+) -> bool:
+    """Сохраняет разрешённое событие воронки в локальную SQLite без персональных/медицинских данных."""
+    if event_name not in ALLOWED_PRODUCT_EVENTS:
+        return False
+    actual_db = Path(db_path) if db_path is not None else None
+    init_db(actual_db)
+    safe_tag = sanitize_source_tag(source_tag)
+    with get_db_connection(actual_db) as conn:
+        cur = conn.cursor()
+        cur.execute("INSERT OR IGNORE INTO users (user_id) VALUES (?)", (user_id,))
+        cur.execute(
+            "INSERT INTO product_events (user_id, event_name, source_tag) VALUES (?, ?, ?)",
+            (user_id, event_name, safe_tag),
+        )
+    return True
+
+
+def get_funnel_summary(days: int = 30, db_path: Optional[Path | str] = None) -> Dict[str, Any]:
+    """Возвращает агрегированную сводку воронки и переходов из канала за N дней (без ПДн)."""
+    safe_days = max(1, min(int(days), 365))
+    actual_db = Path(db_path) if db_path is not None else None
+    init_db(actual_db)
+    since = f"-{safe_days} days"
+    with get_db_connection(actual_db) as conn:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT event_name, COUNT(*) AS total_events, COUNT(DISTINCT user_id) AS unique_users
+            FROM product_events
+            WHERE created_at >= datetime('now', ?)
+            GROUP BY event_name
+            """,
+            (since,),
+        )
+        events = {
+            row["event_name"]: {
+                "total_events": int(row["total_events"]),
+                "unique_users": int(row["unique_users"]),
+            }
+            for row in cur.fetchall()
+        }
+
+        cur.execute(
+            """
+            SELECT COUNT(*) AS returning_users
+            FROM (
+                SELECT user_id
+                FROM product_events
+                WHERE created_at >= datetime('now', ?)
+                GROUP BY user_id
+                HAVING COUNT(DISTINCT date(created_at)) >= 2
+            )
+            """,
+            (since,),
+        )
+        returning_users = int(cur.fetchone()["returning_users"])
+
+        cur.execute(
+            """
+            SELECT source_tag, COUNT(DISTINCT user_id) AS unique_users, COUNT(*) AS total_starts
+            FROM product_events
+            WHERE event_name = 'bot_start'
+              AND source_tag IS NOT NULL
+              AND created_at >= datetime('now', ?)
+            GROUP BY source_tag
+            ORDER BY unique_users DESC, source_tag ASC
+            LIMIT 20
+            """,
+            (since,),
+        )
+        top_sources = [
+            {
+                "source_tag": row["source_tag"],
+                "unique_users": int(row["unique_users"]),
+                "total_starts": int(row["total_starts"]),
+            }
+            for row in cur.fetchall()
+        ]
+
+        return {
+            "window_days": safe_days,
+            "events": events,
+            "returning_users": returning_users,
+            "top_sources": top_sources,
         }

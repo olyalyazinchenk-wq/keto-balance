@@ -21,7 +21,7 @@ import {
   RESTRICTION_MAP,
 } from './adapters/pilotState';
 import { createMenuController } from './adapters/menuController';
-import { loadMonthlyCatalog } from './adapters/monthlyCatalog';
+import { loadMonthlyCatalog, resolveAccessibleDraftMonth } from './adapters/monthlyCatalog';
 import { resolveSelectedDate } from './domain/menu';
 import { isRecipeAllowed } from './domain/eligibility';
 import type { NavigationEntry } from './ui/food-first/navigation';
@@ -187,6 +187,23 @@ export default function PilotApp() {
       // Keep existing catalogs if available
     }
   }, [client]);
+
+  useEffect(() => {
+    if (!Array.isArray(availableCatalogs) || availableCatalogs.length === 0) return;
+    setDraftMonth((prev) => {
+      const resolved = resolveAccessibleDraftMonth(prev, availableCatalogs);
+      if (resolved !== prev) {
+        const [yStr, mStr] = resolved.split('-');
+        const y = parseInt(yStr, 10);
+        const m = parseInt(mStr, 10);
+        if (!Number.isNaN(y) && !Number.isNaN(m)) {
+          const daysInMonth = new Date(y, m, 0).getDate();
+          setDraftPlanDays((curDays) => (curDays >= 28 ? (daysInMonth as any) : curDays));
+        }
+      }
+      return resolved;
+    });
+  }, [availableCatalogs]);
 
   useEffect(() => {
     if (!sessionToken && !client.getToken()) return;

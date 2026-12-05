@@ -13,12 +13,6 @@ from typing import Any, Dict, Optional
 
 logger = logging.getLogger("KetoServer")
 
-PRODUCT_STARS: Dict[str, int] = {
-    "sub_month": 1000,
-    "plateau_guide": 250,
-    "vip_care": 7500,
-}
-
 def answer_pre_checkout_query(
     bot_token: str,
     pre_checkout_query_id: str,
@@ -74,7 +68,7 @@ from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 import uvicorn
 
-from bot.config import PRODUCTS, ALL_PRODUCTS, ADMIN_ID
+from bot.config import PRODUCTS, ALL_PRODUCTS, PRODUCT_STARS, ADMIN_ID, get_product_stars, serialize_product
 from bot.app_settings import AppSettings, get_settings
 from bot.auth import parse_and_validate_init_data, AuthError, TokenExpiredError, InvalidSignatureError
 from bot.app_models import (
@@ -141,6 +135,8 @@ from bot.app_db import (
     get_catalog_snapshot,
     get_admin_status,
     RecipePublicationValidationError,
+    record_product_event,
+    get_funnel_summary,
 )
 from bot.safety import evaluate_contraindications
 from bot import support_queue
@@ -200,6 +196,12 @@ def create_app(
         redoc_url=None if disable_docs else "/redoc",
         openapi_url=None if disable_docs else "/openapi.json",
     )
+
+    def _safe_record_event(user_id: int, event_name: str, source_tag: Optional[str] = None) -> None:
+        try:
+            record_product_event(user_id=user_id, event_name=event_name, source_tag=source_tag, db_path=active_db)
+        except Exception:
+            pass
     resolved_dist = Path(dist_dir).resolve() if dist_dir is not None else DEFAULT_DIST_DIR
     active_db = db_path if db_path is not None else active_settings.db_path
     catalog_service = CatalogService(dist_dir=resolved_dist, provider=catalog_provider, app_stage=active_settings.app_stage, db_path=db_path)
@@ -314,8 +316,8 @@ def create_app(
                 answer_pre_checkout_query(bot_token, pcq_id, ok=False, error_message="Заказ не найден")
                 return JSONResponse(status_code=404, content={"ok": False, "error": "Order not found"})
 
-            expected_stars = PRODUCT_STARS.get(order.get("product_id"), 1000)
-            if pcq.get("currency") != "XTR" or pcq.get("total_amount") != expected_stars:
+            expected_stars = get_product_stars(order.get("product_id"))
+            if expected_stars is None or pcq.get("currency") != "XTR" or pcq.get("total_amount") != expected_stars:
                 answer_pre_checkout_query(bot_token, pcq_id, ok=False, error_message="Неверная сумма или валюта")
                 return JSONResponse(status_code=400, content={"ok": False, "error": "Amount or currency mismatch"})
 
@@ -343,8 +345,8 @@ def create_app(
                 raise HTTPException(status_code=400, detail="Invalid currency: expected XTR")
 
             # Validate total amount (Stars)
-            expected_stars = PRODUCT_STARS.get(order.get("product_id"), 1000)
-            if succ.get("total_amount") != expected_stars:
+            expected_stars = get_product_stars(order.get("product_id"))
+            if expected_stars is None or succ.get("total_amount") != expected_stars:
                 raise HTTPException(status_code=400, detail="Payment amount mismatch")
 
             # Validate user identity
@@ -435,6 +437,7 @@ def create_app(
             else active_settings.auth_max_age_seconds
         )
         create_session(user_id, token, expires_in_seconds=session_ttl, db_path=active_db)
+        _safe_record_event(user_id, "session_opened")
         return SessionResponse(session_token=token, user_id=user_id, username=username, first_name=first_name)
 
     if active_settings.allow_demo_auth and active_settings.app_stage == "test":
@@ -544,17 +547,7 @@ def create_app(
                     is_premium = True
 
         available_catalog = PRODUCTS
-        available_products = [
-            {
-                "id": p["id"],
-                "title": p["title"],
-                "price_rub": p["price"],
-                "period": "month" if "month" in p["id"] or p["id"] == "vip_care" else "one_time",
-                "description": p.get("description", ""),
-                "badge": p.get("badge", ""),
-            }
-            for p in available_catalog.values()
-        ]
+        available_products = [serialize_product(p) for p in available_catalog.values()]
 
         return SubscriptionReadV1(
             is_premium=is_premium,
@@ -601,12 +594,15 @@ def create_app(
         )
         payment_url = None
         if not demo_mode and active_settings.telegram_bot_token:
+            stars_amount = get_product_stars(payload.product_id)
+            if stars_amount is None:
+                raise HTTPException(status_code=400, detail=f"Stars pricing is not configured for '{payload.product_id}'")
             payment_url = create_star_invoice_link(
                 bot_token=active_settings.telegram_bot_token,
                 title=f"Кето Баланс: {prod['title']}",
                 description=prod.get("description", "Подписка на 1 месяц"),
                 payload=order_id,
-                stars_amount=1000,
+                stars_amount=stars_amount,
                 app_stage=active_settings.app_stage,
             )
         return PurchaseInitResponseV1(
@@ -651,17 +647,7 @@ def create_app(
             if (active_settings.is_production or active_settings.app_stage in ("production", "staging"))
             else ALL_PRODUCTS
         )
-        available_products = [
-            {
-                "id": p["id"],
-                "title": p["title"],
-                "price_rub": p["price"],
-                "period": "month" if "month" in p["id"] or p["id"] == "vip_care" else "one_time",
-                "description": p.get("description", ""),
-                "badge": p.get("badge", ""),
-            }
-            for p in available_catalog.values()
-        ]
+        available_products = [serialize_product(p) for p in available_catalog.values()]
 
         is_prem = False
         if sub and sub.get("status") == "active":
@@ -846,7 +832,10 @@ def create_app(
                 )
                 payload.state.shopping_stale = not is_consistent
         try:
-            return save_pilot_user(target_uid, payload.model_dump(), db_path=active_db)
+            save_result = save_pilot_user(target_uid, payload.model_dump(), db_path=active_db)
+            if payload.state and payload.state.menu:
+                _safe_record_event(target_uid, "menu_saved")
+            return save_result
         except StaleRevisionError as e:
             raise HTTPException(status_code=409, detail=str(e))
 
@@ -1206,6 +1195,34 @@ def create_app(
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e))
 
+    @app.post("/api/events")
+    def record_client_funnel_event(
+        payload: Dict[str, Any],
+        authorization: Optional[str] = Header(None),
+        x_user_id: Optional[int] = Header(None),
+        user_id: Optional[int] = Query(None),
+    ):
+        target_uid = extract_authenticated_user_id(authorization, x_user_id, user_id)
+        event_name = payload.get("event_name") if isinstance(payload, dict) else None
+        if not isinstance(event_name, str) or event_name not in ("paywall_opened", "guide_opened", "lifehacks_opened"):
+            raise HTTPException(status_code=400, detail="Unsupported event_name")
+        source_tag = payload.get("source_tag") if isinstance(payload, dict) else None
+        recorded = record_product_event(
+            user_id=target_uid,
+            event_name=event_name,
+            source_tag=source_tag if isinstance(source_tag, str) else None,
+            db_path=active_db,
+        )
+        return {"ok": recorded}
+
+    @app.get("/api/admin/funnel-summary")
+    def admin_funnel_summary(
+        days: int = Query(30, ge=1, le=365),
+        authorization: Optional[str] = Header(None),
+    ):
+        extract_admin_user_id(authorization)
+        return get_funnel_summary(days=days, db_path=active_db)
+
     @app.get("/api/admin/status")
     def admin_status(authorization: Optional[str] = Header(None)):
         extract_admin_user_id(authorization)
@@ -1259,6 +1276,8 @@ def create_app(
             headers = {}
             if rel_path.startswith("assets/"):
                 headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            elif rel_path.startswith("media/"):
+                headers["Cache-Control"] = "public, max-age=604800"
             elif rel_path == "index.html" or rel_path == "":
                 headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
             return FileResponse(resolved, headers=headers)
