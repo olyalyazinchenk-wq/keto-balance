@@ -51,7 +51,7 @@ export interface FoodFirstAppProps {
   onToggleCheckedInStore: (id: string) => void;
   onToggleAlreadyHave: (id: string) => void;
   onAddCustomItem: (item: PilotShoppingItemV1) => void;
-  onAddRecipeToShopping?: (recipe: RecipeViewModel, portions: 1 | 2 | 4) => Promise<boolean>;
+  onAddRecipeToShopping?: (recipe: RecipeViewModel, portions: 1 | 2 | 3 | 4) => Promise<boolean>;
   onSelectShoppingRange?: (range: ShoppingRange) => void;
   onToggleRangeChecked?: (rangeKey: string, itemId: string) => void;
   onOpenSettings?: (targetApproach?: 'keto' | 'carnivore') => void;
@@ -462,7 +462,7 @@ export function FoodFirstApp({
   }, [profile.settings]);
 
   // Active recipe for RecipeScreen and eligibility check
-  const [recipePortions, setRecipePortions] = useState<Record<string, 1 | 2 | 4>>({});
+  const [recipePortions, setRecipePortions] = useState<Record<string, 1 | 2 | 3 | 4>>({});
   const [recipeShoppingConfirmation, setRecipeShoppingConfirmation] = useState<{
     recipeId: string;
     yieldNote: string;
@@ -508,7 +508,7 @@ export function FoodFirstApp({
     options, saved, warning: stored.warning, show: navigateTo,
     settings: () => onOpenSettings?.('keto'),
     open: (id: string, portions: number) => {
-      if (portions !== 1 && portions !== 2 && portions !== 4) return;
+      if (portions !== 1 && portions !== 2 && portions !== 3 && portions !== 4) return;
       setRecipePortions(prev => ({ ...prev, [id]: portions }));
       handleOpenRecipe(id);
     },
@@ -609,7 +609,7 @@ export function FoodFirstApp({
 
       {(currentScreen === 'supper' || visited.has('supper')) &&
         <div hidden={currentScreen !== 'supper'}>
-          <Supper key={JSON.stringify([key, options.map(r => r.id), saved?.ids, saved?.portions])} {...dinner} />
+          <Supper key={JSON.stringify([key, options.map(r => r.id), saved?.ids, saved?.portions, saved?.counts])} {...dinner} />
         </div>}
       {currentScreen === 'supplies' && <Supplies {...dinner} />}
       {currentScreen === 'trial' && <DinnerTrial />}

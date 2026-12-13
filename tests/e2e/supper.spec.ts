@@ -184,3 +184,61 @@ test('all accessible keto photos open in list and detail',async({createSession})
     await page.getByTestId('app-back-button').click();
   }
 });
+
+for (const width of [320,375,390]) {
+  test('only today changes, shopping remembers the amounts '+width, async ({createSession}, info)=>{
+    const {page}=await createSession({id:Date.now()%1000000000,first_name:'Demo'},{viewport:{width,height:812}});
+    if(width===320)await page.emulateMedia({reducedMotion:'reduce'});
+    const id=(s:string)=>page.getByTestId(s);
+    const basket=id('supplies');
+    const row=(s:string)=>basket.locator('.purchase').filter({hasText:s});
+    const change=async(n:number)=>{
+      await id('guests-0-'+n).click();
+      await expect(id('guests-1-2')).toHaveAttribute('aria-pressed','true');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+    };
+    await page.goto('/');
+    await passNewUserStartGate(page);
+    await id('submit-settings-btn').click();
+    await page.getByText('Выбрать ужины',{exact:true}).first().click();
+    await page.getByText('Открыть список покупок',{exact:true}).click();
+    await expect(basket.locator('.purchase')).toHaveCount(8);
+    for(const checkbox of await basket.getByRole('checkbox').all())await checkbox.check();
+    await expect(basket.getByRole('status')).toContainText('Всё собрано');
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await change(4);
+    await expect(basket.getByRole('status')).toContainText('Добрать · 4');
+    for(const [food,extra] of [['Куриное филе','400 г'],['Кабачок','1 шт.'],['масло','2 ст. л.'],['Зелень','20 г']]){
+      await expect(row(food).locator('.amount b')).toHaveText('+ '+extra);
+    }
+    for(const food of ['Огурцы','Яйца','Тунец']) await expect(row(food).getByRole('checkbox')).toBeChecked();
+    await page.screenshot({path:info.outputPath('guests.png')});
+    await change(3);
+    await expect(row('Кабачок').locator('.amount b')).toHaveText('+ 0,5 шт.');
+    await expect(row('Зелень').locator('.amount b')).toHaveText('+ 10 г');
+    await change(2);
+    await expect(basket.getByRole('status')).toContainText('Всё собрано');
+    await change(4);
+    const chicken=row('Куриное филе');
+    await chicken.locator('button').click();
+    const form=basket.locator('.weigh');
+    await form.locator('input').fill('-1');
+    await expect(form.getByText('Сохранить')).toBeDisabled();
+    await form.locator('input').fill('500');
+    await form.getByText('Сохранить').click();
+    await expect(chicken.locator('.amount b')).toHaveText('+ 300 г');
+    await chicken.getByRole('checkbox').check();
+    await change(3);
+    await expect(basket.getByRole('status')).toContainText('останется 200 г');
+    await basket.getByText('Отменить').click();
+    await expect(id('guests-0-4')).toHaveAttribute('aria-pressed','true');
+    await change(3);
+    await page.reload();
+    await page.getByText('Продолжить покупки',{exact:true}).click();
+    await expect(basket.getByRole('status')).toContainText('останется 200 г');
+    await basket.getByRole('button',{name:/Сегодня.*открыть рецепт/}).click();
+    await expect(id('recipe-portions-3x')).toHaveAttribute('aria-pressed','true');
+    await id('app-back-button').click();
+    await expect(id('guests-1-2')).toHaveAttribute('aria-pressed','true');
+  });
+}

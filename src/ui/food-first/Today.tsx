@@ -75,7 +75,7 @@ export function FoodToday({
         <h1>{single ? 'Мой ужин' : resume ? 'Мои ужины' : 'Ужин и запасной вариант'}</h1>
         {dinnerPhoto && <FoodImage src={dinnerPhoto} alt={'Иллюстрация блюда «'+dinnerTitle+'»'} width="640" height="390" retryable />}
         <h2>{dinnerTitle ?? 'Подберём блюдо по твоим настройкам'}</h2>
-        {dinnerMinutes && <p>{dinnerMinutes} мин · {resume ? 'Список на этом устройстве' : single ? 'Порции и покупки' : 'Одна покупка на два блюда'}</p>}
+        {dinnerMinutes && <p>{dinnerMinutes} мин · {resume ? 'Поменялись планы? Пересчитай покупки' : single ? 'Порции и покупки' : 'Одна покупка на два блюда'}</p>}
         <button className="clay" type="button" onClick={onOpenDinner}>{resume ? 'Продолжить покупки' : single ? 'Открыть ужин' : 'Выбрать ужины'}</button>
         <div className="cover-links">
           <button type="button" onClick={onOpenCompass}>Подобрать блюдо</button>
@@ -236,7 +236,7 @@ export function FoodToday({
             <span className="ff-step-num">2</span>
             <div>
               <h3>Порции на всех</h3>
-              <p>Выбери 1, 2 или 4 порции, чтобы пересчитать ингредиенты по рецепту.</p>
+              <p>Выбери от 1 до 4 порций. В покупках можно менять каждое блюдо отдельно.</p>
             </div>
           </div>
           <div className="ff-step-item">

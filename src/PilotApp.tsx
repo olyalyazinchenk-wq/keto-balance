@@ -1528,7 +1528,7 @@ export default function PilotApp() {
     [enqueueShoppingStateSave]
   );
 
-  const handleAddRecipeToShopping = useCallback((recipe: RecipeViewModel, portions: 1 | 2 | 4) => {
+  const handleAddRecipeToShopping = useCallback((recipe: RecipeViewModel, portions: 1 | 2 | 3 | 4) => {
     const ingredients = recipe.portionsVariants[portions]?.ingredients;
     if (!ingredients?.length) return Promise.resolve(false);
     const prefix = recipeShoppingPrefix(recipe.id);

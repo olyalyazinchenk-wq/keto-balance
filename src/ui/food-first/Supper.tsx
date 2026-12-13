@@ -1,3 +1,5 @@
+import './basket.css';
+import { type BasketLine, portionsAt, remember, resizeDinner, displayAmount } from './basket';
 import { useState } from 'react';
 import type { RecipeViewModel } from './contract';
 import { photoForRecipe } from './model';
@@ -22,6 +24,8 @@ export function Supper({ options, saved, save, open, show, warning, settings }: 
   const quick = params.get('quick') === '1';
   const choices = quick ? options.filter(r => r.prepMinutes <= 15) : options;
   const [portions, setPortions] = useState(portionSizes.includes(requested) ? requested : saved?.portions ?? 2);
+  const [unify, setUnify] = useState(!!quick || (params.get('screen')==='supper' && portionSizes.includes(requested)));
+  const perDish = (i:number) => !unify && saved ? portionsAt(saved,i) : portions;
   const [ids, select] = useState((!quick && saved?.ids) || choices.slice(0,2).map(r => r.id));
   const [slot, change] = useState<number | null>(null);
   const [query, search] = useState('');
@@ -38,16 +42,17 @@ export function Supper({ options, saved, save, open, show, warning, settings }: 
         <button className="clay" onClick={settings}>Настройки питания</button>}
     </> : <>
       <div className="portions"><b>Порций на блюдо</b>{portionSizes.map(n =>
-        <button key={n} aria-pressed={portions===n} onClick={() => setPortions(n)}>{n}</button>)}</div>
+        <button key={n} aria-pressed={picked.every((_,i)=>perDish(i)===n)} onClick={() => {setUnify(true); setPortions(n)}}>{n}</button>)}</div>
+      {picked.length>1 && perDish(0)!==perDish(1) && <p>Сегодня {perDish(0)}, про запас {perDish(1)}. Кнопки выше меняют обе порции.</p>}
       {quick && <p>Быстрый подбор до 15 минут. При замене видны все варианты.</p>}
       {picked.map((r,i) => <article key={r.id} className="meal">
-        <button className="meal-open" onClick={() => open(r.id,portions)}>
+        <button className="meal-open" onClick={() => open(r.id,perDish(i))}>
           <FoodImage src={photoForRecipe(r.id)!} alt="" width="108" height="104"/>
           <span><small>{i ? 'Про запас' : 'Сегодня'} · {r.prepMinutes} мин</small><strong>{r.title}</strong>
-          <span>{r.portionsVariants[portions].ingredients[0].name} · {r.portionsVariants[portions].ingredients[0].amountLabel}</span></span>
+          <span>{r.portionsVariants[perDish(i)].ingredients[0].name} · {r.portionsVariants[perDish(i)].ingredients[0].amountLabel}</span></span>
         </button>
         <div className="meal-links">
-          <button onClick={() => open(r.id,portions)}>Рецепт</button>
+          <button onClick={() => open(r.id,perDish(i))}>Рецепт</button>
           {options.length > ids.length && <button aria-expanded={slot===i} onClick={() => replace(slot===i ? null : i)}>Заменить</button>}
           {i===1 && <button onClick={() => { select(ids.slice(0,1)); replace(null); }}>Убрать</button>}
         </div>
@@ -62,38 +67,130 @@ export function Supper({ options, saved, save, open, show, warning, settings }: 
         }}><FoodImage src={photoForRecipe(r.id)!} alt="" width="64" height="64"/><span>{r.title} · {r.prepMinutes} мин</span></button>)}
       </div>}
       <button className="clay" onClick={() => {
-        const same=saved && saved.portions===portions && saved.ids.join()===ids.join();
-        save({ ids, portions, have: same ? saved.have : [] }); triggerHaptic('success'); show('supplies');
+        const same=saved && saved.ids.join()===ids.join();
+        save({ ids, portions:perDish(0), counts:ids.map((_,i)=>perDish(i)), have: same ? saved.have : [], stock:same ? saved.stock : {} }); triggerHaptic('success'); show('supplies');
       }}>Открыть список покупок</button>
-      <p>Блюда и отметки сохраняются на этом устройстве. При смене порций или блюда отметки сбросятся.</p>
+      <p>Блюда и отметки сохраняются на этом устройстве. В списке можно менять порции отдельно. Замена самого блюда начнёт новый список.</p>
     </>}
     <button className="line" onClick={() => show('guides')}>Открыть микрогайды</button>
     <button className="line" onClick={() => show('trial')}>Хочу меню под свою семью</button>
   </section>;
 }
 
+function PortionChoices({ value, label, index, choose }: {
+  value:number; label:string; index:number; choose:(size:number)=>void;
+}) {
+  return <div className="seat-count" role="group" aria-label={'Порции · '+label}>
+    {portionSizes.map(n => <button type="button" key={n} aria-pressed={value===n}
+      data-testid={'guests-'+index+'-'+n} onClick={()=>choose(n)}>{n}</button>)}
+  </div>;
+}
+
+function QuantityForm({ item, close, submit }: {
+  item:BasketLine; close:()=>void; submit:(quantity:number)=>void;
+}) {
+  const [raw, setRaw] = useState(item.stock ? String(item.stock).replace('.',',') : '');
+  const num=Number(raw.trim().replace(',','.'));
+  const valid=/^\d{1,7}([.,]\d{1,2})?$/.test(raw.trim()) && num<=1000000;
+  return <form className="weigh" onSubmit={e=>{e.preventDefault(); if(valid) submit(num)}}>
+    <label>Сколько уже есть, {item.unit}
+      <input type="text" inputMode="decimal" autoFocus onFocus={e=>e.target.select()}
+        value={raw} placeholder="0" onChange={e=>setRaw(e.target.value)}/>
+    </label>
+    {!valid && raw && <p role="alert">Укажи число от 0 до 1 000 000, до двух знаков после запятой.</p>}
+    <div><button type="button" onClick={close}>Отмена</button><button disabled={!valid} className="clay">Сохранить</button></div>
+  </form>;
+}
+
+function GroceryLine({ item, editing, edit, update }: {
+  item:BasketLine; editing:boolean; edit:(id:string|null)=>void; update:(amount:number)=>void;
+}) {
+  const {unit, stock, total, missing, done, id, name, amountLabel} = item;
+  const excess=Math.round((stock-total)*100)/100;
+  const fmt=(n:number)=>displayAmount(n,unit);
+  const detail = stock > total ? 'По рецепту '+amountLabel
+    : stock > 0 && missing > 0 ? 'Есть '+fmt(stock)+' из '+amountLabel : '';
+  return <div className={'grocery'+(done?' collected':'')} data-testid="basket-line">
+    <div className="grocery-main purchase">
+      <label className="grocery-check">
+        <input type="checkbox" aria-label={name} checked={done}
+          onChange={e=>update(e.target.checked ? total || 1 : 0)}/>
+        <span>{name}
+          {detail ? <em>{detail}</em> : item.sources.length>1 && <em>Для двух блюд</em>}
+        </span>
+      </label>
+      {unit ? <button type="button" className="amount" aria-expanded={editing}
+        aria-label={'Уточнить количество · '+name} onClick={()=>edit(editing ? null : id)}>
+        <b key={missing}>{done ? fmt(stock) : (stock ? '+ ' : '')+fmt(missing)}</b>
+        <span>{done ? 'уже есть' : stock ? 'добрать' : 'взять'}</span>
+      </button> : <b>{amountLabel}</b>}
+    </div>
+    {unit && missing>0 && ['шт.','банка'].includes(unit) && !Number.isInteger(missing) &&
+      <div className="pack-note">Если продают целиком, возьми {Math.ceil(missing)} {unit==='банка' ? 'шт.' : unit}</div>}
+    {editing && <QuantityForm item={item} close={()=>edit(null)} submit={update}/>}
+    {excess>0 && <div className="pack-note">Останется {fmt(excess)}</div>}
+  </div>;
+}
+
 export function Supplies({ options, saved, warning, save, open, show }: Props) {
+  const [editing, edit]=useState<string|null>(null);
+  const [before, rememberBefore]=useState<Dinner|null>(null);
+  const [priority, setPriority]=useState<string[]>(()=>{
+    try { return saved ? dinnerList(saved,options).filter(x=>!x.done).map(x=>x.id) : []; }
+    catch { return []; }
+  });
+  const [failed, setFailed]=useState(false);
   let list: ReturnType<typeof dinnerList> = [];
-  try { if (saved) list = dinnerList(saved, options); } catch { /* Keep recipes accessible on incomplete amounts. */ }
-  const left = list.filter(x => !saved?.have.includes(x.key)).length;
-  return <section className="supper" data-testid="supplies">
-    <small>Ужин и запасной вариант</small><h1>Одна закупка</h1>
+  try { if (saved) list = dinnerList(saved, options); } catch { /* Show recovery below. */ }
+  const left = list.filter(x=>!x.done).length;
+  const surplus = list.filter(x=>x.unit && x.stock>x.total);
+  const hasStock=list.some(x=>x.stock || x.done);
+  // Reorder only after a resize. Moving rows under the user's thumb while checking is unsafe.
+  const rows=[...list].sort((a,b)=>Number(priority.includes(b.id))-Number(priority.includes(a.id)));
+  function apply(next:Dinner, resize=false) {
+    if (!saved) return;
+    if (resize) {
+      try { setPriority(dinnerList(next,options).filter(x=>!x.done).map(x=>x.id)); }
+      catch { setFailed(true); return; }
+    }
+    setFailed(false); rememberBefore(saved); save(next); edit(null); triggerHaptic('selection');
+  }
+  return <section className="supper cart" data-testid="supplies">
+    <div className="cart-head"><h1>Мои покупки</h1>
+      {before && <button className="undo" onClick={()=>{
+        save(before); rememberBefore(null); edit(null); setPriority([]); triggerHaptic('selection');
+      }}>Отменить</button>}</div>
     {warning && <p role="alert">{warning}</p>}
-    {saved && saved.ids.map(id => <button className="line" key={id} onClick={() => open(id,saved.portions)}>
-      {options.find(r => r.id===id)?.title} · {saved.portions} порц.</button>)}
+    {failed && <p role="alert">Не удалось пересчитать. Прежний список сохранён.</p>}
     {saved && list.length ? <>
-      <p>Отметь то, что уже есть дома или в корзине. Количества указаны для готовки, без округления до упаковок.</p>
-      <h2 role="status">{left ? 'Осталось купить · '+left : 'Всё собрано'}</h2>
-      {list.map(item => <label className="purchase" key={item.key}>
-        <input type="checkbox" checked={saved.have.includes(item.key)} onChange={e => {
-          save({...saved, have:e.target.checked ? [...saved.have,item.key] : saved.have.filter(k=>k!==item.key)});
-          triggerHaptic('selection');
-        }}/><span>{item.name}{(item.linkedRecipeTitles?.length ?? 0)>1 && <em>Для двух блюд</em>}</span>
-        <b>{item.amountLabel}</b></label>)}
+      <div className="guest-card">
+        <div className="guest-title">Сколько порций?</div>
+        {saved.ids.map((id,i)=>{
+          const recipe=options.find(r=>r.id===id)!;
+          const label=i?'Про запас':'Сегодня';
+          return <div className="guest-row" key={id}>
+            <button type="button" className="dish" onClick={()=>open(id,portionsAt(saved,i))}
+              aria-label={label+' · '+recipe.title+' · открыть рецепт'}>
+              <FoodImage src={photoForRecipe(id)!} alt="" width="44" height="48"/>
+              <span><small>{label}</small>{recipe.title}</span>
+            </button>
+            <PortionChoices index={i} label={label} value={portionsAt(saved,i)}
+              choose={n=>{if(n!==portionsAt(saved,i))apply(resizeDinner(saved,i,n),true)}}/>
+          </div>;
+        })}
+      </div>
+      <div className="balance-header" role="status" aria-live="polite" aria-atomic="true">
+        <h2>{left ? (hasStock ? 'Добрать' : 'Купить')+' · '+left : 'Всё собрано'}</h2>
+        {surplus.map(x=><div className="carry" key={x.id}>{x.name} · останется {displayAmount(Math.round((x.stock-x.total)*100)/100,x.unit)}</div>)}
+      </div>
+      <p className="basket-help">Отметь, что уже есть. Если взято другое количество, нажми на цифру справа.</p>
+      {rows.map(item=><GroceryLine key={item.id} item={item} editing={editing===item.id} edit={edit}
+        update={value=>apply(remember(saved,item,value))}/>)}
+      <p>Галочка учитывает всё нужное количество. Указан вес для готовки. Список хранится на этом устройстве.</p>
     </> : <p role="alert">{saved ? 'Не удалось собрать список. Проверь состав в рецептах.' : 'Сохранённых ужинов пока нет.'}</p>}
     <button className="clay" onClick={() => show('supper')}>{saved ? 'Изменить выбор' : 'Выбрать ужины'}</button>
     <button className="line" onClick={() => show('trial')}>Хочу меню под свою семью</button>
-    {saved && <button className="line" onClick={() => save(null)}>Убрать список с устройства</button>}
+    {saved && <button className="line" onClick={() => { rememberBefore(saved); save(null); }}>Убрать список с устройства</button>}
   </section>;
 }
 
@@ -103,9 +200,9 @@ export function DinnerTrial() {
   const [counted, markCounted]=useState(false);
   return <section className="supper" data-testid="trial">
     <small>Пробная заявка · без оплаты</small><h1>Ужины для всей семьи</h1>
-    <p>Самостоятельно выбрать два блюда и собрать покупки можно бесплатно.</p>
+    <p>Выбор двух блюд и пересчёт покупок при смене планов бесплатны.</p>
     <h2>Что подготовит Ольга</h2>
-    <p>За семь дней Ольга адаптирует три привычных семейных ужина, рассчитает продукты на всех и составит один список покупок. После первой готовки можно один раз скорректировать план.</p>
+    <p>За семь дней Ольга адаптирует три привычных семейных ужина, рассчитает продукты на всех и составит один список покупок. Если планы изменятся, Ольга один раз переделает ужин с учётом уже купленных продуктов.</p>
     <p>Это проект платной услуги. Цена пока не утверждена. Заявка никуда не отправляется.</p>
     {done ? <><h2 role="status">Пробная заявка готова</h2><p>{task}. Никто не получит заявку. Деньги не списаны.</p>
       <button className="line" onClick={()=>finish(false)}>Изменить ответ</button></> :
