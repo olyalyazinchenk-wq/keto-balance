@@ -123,7 +123,7 @@ export function StartGateScreen({
             </div>
             <div className="text-right">
               <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#6E7B74] tabular-nums sm:text-[11px]">
-                Знакомство 01 / 04
+                Первый вход
               </div>
               <div
                 className="mt-2 grid w-24 grid-cols-4 gap-1.5 sm:w-32"
@@ -143,9 +143,8 @@ export function StartGateScreen({
               Знакомство с кето
             </h1>
             <p className="text-[15px] leading-relaxed text-[#4A5750] sm:text-[16px]">
-              «Кето Баланс» — сервис для планирования домашнего меню и списка
-              покупок. Помогаем организовать питание из доступных продуктов без
-              взвешивания граммов и давления.
+              Выбери ужин и запасное блюдо. Мы пересчитаем продукты на всех
+              и соберём один список покупок. Сначала укажи, что исключить из меню.
             </p>
           </div>
 

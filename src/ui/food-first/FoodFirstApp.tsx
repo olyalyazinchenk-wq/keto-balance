@@ -1,3 +1,5 @@
+import { Supper, Supplies, DinnerTrial } from './Supper';
+import { dinnerOptions, readDinner, restoreDinner, type Dinner } from './dinnerPlan';
 import { useAppNavigation, type NavigationMemory } from './navigation';
 import { Lifehacks } from './Lifehacks';
 import { Progress } from './Progress';
@@ -67,7 +69,7 @@ function getInitialRoute(): { screen: ScreenId; recipeId?: string } {
       const params = new URLSearchParams(window.location.search);
       const qScreen = params.get('screen')?.toLowerCase();
       const qRecipe = params.get('recipe');
-      if (qScreen && ['today', 'catalog', 'compass', 'menu', 'recipe', 'shopping', 'support', 'diary', 'more', 'rules', 'education', 'guides', 'lifehacks', 'progress'].includes(qScreen)) {
+      if (qScreen && ['today', 'catalog', 'compass', 'supper', 'supplies', 'trial', 'menu', 'recipe', 'shopping', 'support', 'diary', 'more', 'rules', 'education', 'guides', 'lifehacks', 'progress'].includes(qScreen)) {
         return { screen: qScreen as ScreenId, recipeId: qRecipe || undefined };
       }
       const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
@@ -75,7 +77,7 @@ function getInitialRoute(): { screen: ScreenId; recipeId?: string } {
         const parts = hash.split('/');
         return { screen: 'recipe', recipeId: parts[1] || undefined };
       }
-      if (['today', 'catalog', 'compass', 'menu', 'recipe', 'shopping', 'support', 'diary', 'more', 'rules', 'education', 'guides', 'lifehacks', 'progress'].includes(hash)) {
+      if (['today', 'catalog', 'compass', 'supper', 'supplies', 'trial', 'menu', 'recipe', 'shopping', 'support', 'diary', 'more', 'rules', 'education', 'guides', 'lifehacks', 'progress'].includes(hash)) {
         return { screen: hash as ScreenId };
       }
     }
@@ -335,7 +337,7 @@ export function FoodFirstApp({
         const parts = raw.split('/');
         if (parts[1]) setActiveRecipeId(parts[1]);
         navigateTo('recipe', parts[1]);
-      } else if (['today', 'catalog', 'compass', 'menu', 'recipe', 'shopping', 'support', 'diary', 'more', 'rules', 'education', 'guides', 'lifehacks', 'progress'].includes(raw)) {
+      } else if (['today', 'catalog', 'compass', 'supper', 'supplies', 'trial', 'menu', 'recipe', 'shopping', 'support', 'diary', 'more', 'rules', 'education', 'guides', 'lifehacks', 'progress'].includes(raw)) {
         const scr = raw as ScreenId;
         navigateTo(scr);
       }
@@ -497,6 +499,31 @@ export function FoodFirstApp({
       .map(recipe => recipesById[recipe.id]);
   }, [catalog.recipes, effectiveCatalogIds, canonProfile, profile.settings, recipesById]);
 
+  const options = useMemo(() => dinnerOptions(editorialRecipes), [editorialRecipes]);
+  const key = userId ? 'kb:dinner:v1:' + userId : null;
+  const [stored, setStored] = useState(() => readDinner(key, options));
+  useEffect(() => { setStored(readDinner(key, options)); }, [key]);
+  const saved = stored.key === key ? restoreDinner(stored.plan, options) : null;
+  const dinner = {
+    options, saved, warning: stored.warning, show: navigateTo,
+    settings: () => onOpenSettings?.('keto'),
+    open: (id: string, portions: number) => {
+      if (portions !== 1 && portions !== 2 && portions !== 4) return;
+      setRecipePortions(prev => ({ ...prev, [id]: portions }));
+      handleOpenRecipe(id);
+    },
+    save: (plan: Dinner | null) => {
+      let warning = '';
+      try {
+        if (!key) throw new Error();
+        if (plan) localStorage.setItem(key, JSON.stringify(plan));
+        else localStorage.removeItem(key);
+      } catch { warning = 'Память устройства недоступна. Изменения действуют только до выхода.'; }
+      setStored({ key, plan, warning });
+    },
+  };
+  const hero = options.find(r => r.id === saved?.ids[0]) ?? options[0];
+
   const isRenderingRecipeScreenForTimer = currentScreen === 'recipe' &&
     Boolean(activeRecipe && isRecipeEligible && displayedRecipeId === activeTimer?.recipeId);
   const showFloatingTimer = Boolean(activeTimer && !isRenderingRecipeScreenForTimer);
@@ -530,6 +557,14 @@ export function FoodFirstApp({
       {(currentScreen === 'today' || visited.has('today')) && (
         <div hidden={currentScreen !== 'today'}>
         <FoodToday
+          dinnerTitle={hero?.title}
+          dinnerMinutes={hero?.prepMinutes}
+          dinnerPhoto={hero && photoForRecipe(hero.id)}
+          single={(saved?.ids.length ?? options.length) === 1}
+          resume={!!saved}
+          onOpenDinner={() => navigateTo(saved ? 'supplies' : 'supper')}
+          onProgress={() => navigateTo('progress')}
+          onTrial={() => navigateTo('trial')}
           sessionToken={sessionToken}
           onOpenLearning={(screen) => navigateTo(screen)}
           onOpenCompass={() => navigateTo('compass')}
@@ -572,9 +607,16 @@ export function FoodFirstApp({
         </div>
       )}
 
+      {(currentScreen === 'supper' || visited.has('supper')) &&
+        <div hidden={currentScreen !== 'supper'}>
+          <Supper key={JSON.stringify([key, options.map(r => r.id), saved?.ids, saved?.portions])} {...dinner} />
+        </div>}
+      {currentScreen === 'supplies' && <Supplies {...dinner} />}
+      {currentScreen === 'trial' && <DinnerTrial />}
+
       {(currentScreen === 'catalog' || visited.has('catalog')) && (
         <div hidden={currentScreen !== 'catalog'}>
-          <EditorialCatalog recipes={editorialRecipes} onOpenRecipe={handleOpenRecipe} />
+          <EditorialCatalog onDinner={() => navigateTo('supper')} recipes={editorialRecipes} onOpenRecipe={handleOpenRecipe} />
         </div>
       )}
       {(currentScreen === 'compass' || visited.has('compass')) && (
@@ -611,7 +653,8 @@ export function FoodFirstApp({
         activeRecipe && isRecipeEligible ? (
           <RecipeScreen
             key={activeRecipe.id}
-            recipe={activeRecipe}
+            recipe={profile.settings?.restrictions?.length
+              ? { ...activeRecipe, substitutions: [] } : activeRecipe}
             selectedPortions={recipePortions[activeRecipe.id] ?? 1}
             onSelectPortions={portions => setRecipePortions(prev => ({ ...prev, [activeRecipe.id]: portions }))}
             checkedIngredients={state.checked_ingredients}
@@ -671,6 +714,7 @@ export function FoodFirstApp({
 
       {(currentScreen === 'shopping' || visited.has('shopping')) && (
         <div hidden={currentScreen !== 'shopping' || Boolean(currentRoute.recipeId)}>
+          {saved && <button className="line dinner-link" onClick={() => navigateTo('supplies')}>Мои ужины · открыть общую закупку</button>}
         <ShoppingScreen
           items={shoppingItems}
           menuTitle={state.menu ? (isLegacyPlan ? 'Сохранённое меню' : 'Кето-рацион') : 'Список покупок'}
@@ -737,9 +781,10 @@ export function FoodFirstApp({
                 <h2>Как пользоваться КетоБалансом</h2>
                 <ol>
                   <li>Отметьте продукты, которые нужно исключить, в настройках питания.</li>
-                  <li>Откройте КетоКомпас или каталог и выберите рецепт.</li>
-                  <li>Укажите количество порций, затем откройте покупки через меню.</li>
+                  <li>Выберите ужин и запасной вариант. Если второе блюдо не нужно, его можно убрать.</li>
+                  <li>Укажите порции и откройте список. Отметьте продукты, которые уже есть дома.</li>
                 </ol>
+                <button type="button" className="line dinner-link" onClick={() => navigateTo(saved ? 'supplies' : 'supper')}>Попробовать на своём ужине</button>
                 <button type="button" className="ff-proof__help-btn" onClick={() => navigateTo('rules')}>Посмотреть правила кето</button>
               </section>
             )}

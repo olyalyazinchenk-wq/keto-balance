@@ -705,10 +705,18 @@ def create_app(
         except (ValueError, TypeError):
             return False
 
+    def preview_recipe_ids(data):
+        # Keep the existing five-slot preview, without relying on breakfast-first file order.
+        eligible = [r['id'] for r in data.get('recipes', []) if r.get('mode') == 'keto']
+        # Keep the two existing staples. Other monthly catalogs keep their own
+        # first five unless the entire dinner selection is admitted.
+        featured = ['k1', 'k2', 'k8', 'k9', 'k28']
+        return featured if set(featured).issubset(eligible) else eligible[:5]
+
     def catalog_for_access(data, target_uid, is_owner):
         if is_owner or paid_access(target_uid):
             return {**data, 'access': 'full'}
-        preview_ids = [r['id'] for r in data.get('recipes', [])[:5]]
+        preview_ids = preview_recipe_ids(data)
         allowed = set(preview_ids)
         if target_uid:
             old_menu = (get_pilot_user(target_uid, db_path=active_db).get('state') or {}).get('menu') or {}
@@ -782,7 +790,7 @@ def create_app(
                 raise HTTPException(status_code=400, detail='В текущей версии можно составлять и менять только кето-меню. Прежний рацион сохранён; откройте настройки питания для нового меню.')
             if changed and not paid_access(target_uid):
                 public_cat = catalog_service.get_catalog_data(is_owner=False)
-                preview_ids = {r['id'] for r in public_cat.get('recipes', [])[:5]}
+                preview_ids = set(preview_recipe_ids(public_cat))
                 selected_ids = {rid for day in new_menu.get('days', []) for rid in (day.get('slots') or {}).values()}
                 if new_menu.get('numDays') != 1 or new_menu.get('meals') != 2 or not selected_ids.issubset(preview_ids):
                     raise HTTPException(status_code=403, detail='Для нового месячного меню и замен требуется действующий доступ. Сохранённое меню остаётся доступным.')

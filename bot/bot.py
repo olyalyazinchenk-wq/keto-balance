@@ -2,6 +2,8 @@
 Кето Баланс — Главный Telegram-бот (автоворонка, база рецептов, трекер воды, расчеты, Mini App и монетизация).
 """
 import logging
+from bot.dinner import dinner_route
+from bot.safety import check_safety_guard
 import sys
 import os
 import json
@@ -144,6 +146,7 @@ def webapp_button(text: str, url: Optional[str] = None) -> InlineKeyboardButton:
 def get_main_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [webapp_button("🥑 Открыть КетоБаланс")],
+        [webapp_button("Выбрать ужины", dinner_route("ужин", get_current_webapp_url()))],
         [InlineKeyboardButton("Блюда и месячный рацион", callback_data="recipes_cat")],
         [InlineKeyboardButton("Обучение", callback_data="tip_random"), InlineKeyboardButton("Условия доступа", callback_data="tariffs")],
         [InlineKeyboardButton("Личный вопрос Ольге", callback_data="ask_menu")],
@@ -197,21 +200,8 @@ def get_water_view(user_id: int) -> tuple[str, InlineKeyboardMarkup]:
     return text, kb
 
 def get_sos_text() -> str:
-    return (
-        "🆘 <b>Протокол «Антисрыв» — Скорая помощь при тяге к еде</b>\n\n"
-        "Если прямо сейчас накрыло желание съесть сладкое или запретное:\n\n"
-        "1️⃣ <b>Шаг 1: Теплая вода с солью</b>\n"
-        "Выпейте большой стакан теплой воды с щепоткой натуральной соли. "
-        "В 80% случаев острая тяга к сладкому на кето — это замаскированный сигнал нехватки натрия!\n\n"
-        "2️⃣ <b>Шаг 2: Правильный сытный жир</b>\n"
-        "Съешьте кусочек (10-15 г) качественного сливочного масла, ломтик сыра или ложку маскарпоне. "
-        "Жир мгновенно подает сигнал насыщения в гипоталамус без всплеска инсулина.\n\n"
-        "3️⃣ <b>Шаг 3: Правило 15 минут</b>\n"
-        "Переключите внимание: выйдите на свежий воздух или сделайте 10 глубоких вдохов. Организм перестроится.\n\n"
-        "4️⃣ <b>Если срыв всё же случился:</b>\n"
-        "Никакого чувства вины и никаких голодовок на следующий день! "
-        "Просто возвращайтесь к плановому приёму кето-пищи."
-    )
+    return "Вопрос о самочувствии можно задать через /ask. Бот не назначает лечение или добавки."
+
 
 def get_plateau_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
@@ -231,7 +221,7 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     user = update.effective_user
     get_or_create_user(user.id, user.username, user.first_name)
-    welcome_text = "🌿 <b>Добро пожаловать в КетоБаланс</b>\n\nРацион на календарный месяц, блюда, покупки и обучение — в одном приложении. Личный вопрос Ольге: /ask."
+    welcome_text = "🌿 <b>Добро пожаловать в КетоБаланс</b>\n\nНапишите «ужин на двоих» или «быстрый ужин». В приложении можно выбрать блюда, собрать покупки и вернуться к списку. Личный вопрос Ольге: /ask."
 
     raw_source = context.args[0] if (context.args and len(context.args) > 0) else None
     try:
@@ -677,6 +667,10 @@ async def text_message_handler(update: Update, context: ContextTypes.DEFAULT_TYP
     msg = update.message
     if not msg or not msg.text:
         return
+    held, emergency = check_safety_guard(context.user_data, msg.text)
+    if held:
+        await msg.reply_text(emergency, parse_mode=ParseMode.HTML)
+        return
     if await handle_draft_text(update, context, ADMIN_ID):
         return
         
@@ -697,6 +691,21 @@ async def text_message_handler(update: Update, context: ContextTypes.DEFAULT_TYP
         await current_app_route(update, 'Вопрос о самочувствии требует личного разбора. Чтобы передать его Ольге, используйте /ask. При резком ухудшении обратитесь за медицинской помощью; бот не назначает лечение.')
         return
     
+    if "ужин" in text:
+        link = dinner_route(text, get_current_webapp_url())
+        if not link:
+            await msg.reply_text(
+                'Не удалось разобрать запрос. Попробуйте «ужин на двоих» или «быстрый ужин». '
+                'Ограничения задаются в приложении. Я не подбираю лечение, дозы или замены при аллергии.'
+            )
+            return
+        await msg.reply_text(
+            'Откройте подбор и проверьте состав. Для быстрой готовки ищем варианты до 15 минут. '
+            'Запасное блюдо можно заменить или убрать.',
+            reply_markup=InlineKeyboardMarkup([[webapp_button("Выбрать ужины", link)]]),
+        )
+        return
+
     # Historical weight input no longer invokes individual diet formulas.
     try:
         float(text.replace(",", "."))

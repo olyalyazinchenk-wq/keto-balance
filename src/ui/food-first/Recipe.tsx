@@ -483,9 +483,10 @@ export function RecipeScreen({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="kb-panel space-y-1.5 p-3 rounded-xl border border-[var(--kb-border)] bg-[var(--kb-surface-muted)]">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--kb-text-3)]">
-                  ДОПУСТИМЫЕ ЗАМЕНЫ
+                  ВАРИАНТЫ ЗАМЕН
                 </div>
                 <ul className="text-xs text-[var(--kb-text-2)] space-y-1">
+                  {!recipe.substitutions.length && <li>Нет проверенных замен для этих условий.</li>}
                   {recipe.substitutions.map((sub, i) => (
                     <li key={i}>— {sub}</li>
                   ))}

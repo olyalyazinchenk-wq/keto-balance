@@ -306,6 +306,13 @@ export default function PilotApp() {
         setShoppingItems(shopData.items || []);
         shoppingItemsRef.current = shopData.items || [];
 
+        if (catData.access === 'preview' && currentState && !currentState.menu) {
+          setState(currentState);
+          stateRef.current = currentState;
+          setPhase('ready');
+          return;
+        }
+
         // Historical plans stay readable; changing approach always requires an explicit new keto plan.
         if (currentState?.menu && (currentProfile.settings.approach !== 'keto' || currentState.menu.mode !== 'keto')) {
           setState(currentState);
@@ -559,6 +566,34 @@ export default function PilotApp() {
 
     const newProfile: PilotProfileV1 = { settings: newSettings };
     const canonProfile = preferencesToUserProfile(newSettings);
+
+    // An allergy can leave only one eligible dish. Never weaken exclusions or
+    // discard an existing menu to satisfy the daily planner's minimum.
+    const eligible = catalog.recipes.filter(r => catalog.released_ids.includes(r.id) &&
+      r.mode === 'keto' && isRecipeAllowed(r, canonProfile));
+    if (catalog.access === 'preview' && !stateRef.current?.menu && eligible.length < draftMealsPerDay) {
+      const empty: PilotStateV1 = stateRef.current ?? {
+        schema_version: 1, menu: null, selected_date: null, checked_ingredients: {},
+        checked_steps: {}, shopping_batches: 1, shopping_stale: false,
+      };
+      setPhase('loading');
+      try {
+        const result = await client.putUser({
+          schema_version: 1, expected_revision: userRevisionRef.current, profile: newProfile, state: empty,
+        });
+        userRevisionRef.current = result.revision;
+        setUserRevision(result.revision);
+        setProfile(newProfile);
+        profileRef.current = newProfile;
+        setState(empty);
+        stateRef.current = empty;
+        setPhase('ready');
+      } catch (error) {
+        setPhase(error instanceof ConflictError ? 'conflict' : 'error');
+        setErrorMessage('Не удалось сохранить настройки. Открой приложение заново.');
+      }
+      return;
+    }
 
     let activeCatalog = catalog;
     if (draftPlanDays >= 28) {
@@ -1764,7 +1799,7 @@ export default function PilotApp() {
               </span>
               <h1 className="text-2xl font-bold text-[var(--kb-text-1)] mt-1">Настройки питания</h1>
               <p className="text-sm text-[var(--kb-text-2)] mt-1">
-                Укажи свои предпочтения, чтобы подобрать блюда и собрать покупки.
+                Сначала отметь исключения. Затем выбери ужин и собери покупки.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -2098,10 +2133,12 @@ export default function PilotApp() {
                     <p>
                       {pool.length === 0
                         ? `Для этой комбинации ограничений пока не хватает кето-рецептов. Доступно 0 блюд из ${draftMealsPerDay} требуемых на день.`
-                        : `С выбранными ограничениями доступно только ${pool.length} блюд, а требуется минимум ${draftMealsPerDay} на день.`}
+                        : `Доступно блюд — ${pool.length}. Для меню на день нужно минимум ${draftMealsPerDay}.`}
                     </p>
                     <p className="text-[11px] text-[var(--kb-warn-ink)]">
-                      Ваши настройки сохранятся. Проверьте время готовки или уменьшите количество приёмов пищи на день. Пожалуйста, не отменяйте медицинские исключения аллергенов.
+                      {catalog.access === 'preview' && !stateRef.current?.menu
+                        ? 'Сохраним ограничения и откроем приложение без дневного меню. Доступные блюда останутся в каталоге.'
+                        : 'Проверьте время готовки. Сохраните все ограничения, связанные с аллергией.'}
                     </p>
                   </div>
                 );
@@ -2159,7 +2196,7 @@ export default function PilotApp() {
                   : 'bg-stone-300 text-[var(--kb-text-3)] cursor-not-allowed'
               }`}
             >
-              Составить меню и начать →
+              {catalog.access === 'preview' ? 'Сохранить и продолжить' : 'Составить меню и начать'}
             </button>
           </form>
         </div>

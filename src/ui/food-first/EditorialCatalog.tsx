@@ -5,6 +5,7 @@ import { ArrowRight, Sparkles } from './Icons';
 import { photoForRecipe } from './model';
 
 interface RecipePickerProps {
+  onDinner?: () => void;
   recipes: RecipeViewModel[];
   onOpenRecipe: (id: string) => void;
 }
@@ -27,16 +28,17 @@ function RecipeRows({ recipes, onOpenRecipe }: RecipePickerProps) {
   </ul>;
 }
 
-export function EditorialCatalog({ recipes, onOpenRecipe }: RecipePickerProps) {
+export function EditorialCatalog({ recipes, onOpenRecipe, onDinner }: RecipePickerProps) {
   const [query, setQuery] = useState('');
   const normalized = query.trim().toLocaleLowerCase('ru');
-  const matching = recipes.filter(recipe => recipe.title.toLocaleLowerCase('ru').includes(normalized));
+  const matching = recipes.filter(recipe => [recipe.title, ...(recipe.portionsVariants[1]?.ingredients ?? []).map(item => item.name)]
+    .some(value => value.toLocaleLowerCase('ru').includes(normalized)));
   return <section className="editorial-picker" data-testid="editorial-catalog">
     <h1>Рецепты</h1>
-    <p className="editorial-section-title">Просто выбрать.<br /><em>Приятно готовить.</em></p>
+    <button type="button" className="line dinner-link" onClick={onDinner}>Собрать два ужина и список покупок</button>
     <label className="editorial-search">
       <span>Поиск по рецептам</span>
-      <input type="search" placeholder="Найти любимое блюдо" value={query} onChange={event => setQuery(event.target.value)} />
+      <input type="search" placeholder="Блюдо или ингредиент" value={query} onChange={event => setQuery(event.target.value)} />
     </label>
     <RecipeRows recipes={matching} onOpenRecipe={onOpenRecipe} />
     {!matching.length && <p role="status">{normalized ? 'По этому запросу ничего не найдено.' : 'Пока нет рецептов, подходящих под ваши настройки.'}</p>}

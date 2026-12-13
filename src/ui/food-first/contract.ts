@@ -3,6 +3,7 @@
  */
 
 export type ScreenId =
+  | 'supper' | 'supplies' | 'trial'
   | 'rules'
   | 'education'
   | 'guides'
