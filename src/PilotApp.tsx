@@ -569,9 +569,9 @@ export default function PilotApp() {
 
     // An allergy can leave only one eligible dish. Never weaken exclusions or
     // discard an existing menu to satisfy the daily planner's minimum.
-    const eligible = catalog.recipes.filter(r => catalog.released_ids.includes(r.id) &&
-      r.mode === 'keto' && isRecipeAllowed(r, canonProfile));
-    if (catalog.access === 'preview' && !stateRef.current?.menu && eligible.length < draftMealsPerDay) {
+    if (catalog.access === 'preview' && !stateRef.current?.menu &&
+        catalog.recipes.filter(r => catalog.released_ids.includes(r.id) &&
+          r.mode === 'keto' && isRecipeAllowed(r, canonProfile)).length < draftMealsPerDay) {
       const empty: PilotStateV1 = stateRef.current ?? {
         schema_version: 1, menu: null, selected_date: null, checked_ingredients: {},
         checked_steps: {}, shopping_batches: 1, shopping_stale: false,
@@ -2137,8 +2137,9 @@ export default function PilotApp() {
                     </p>
                     <p className="text-[11px] text-[var(--kb-warn-ink)]">
                       {catalog.access === 'preview' && !stateRef.current?.menu
-                        ? 'Сохраним ограничения и откроем приложение без дневного меню. Доступные блюда останутся в каталоге.'
-                        : 'Проверьте время готовки. Сохраните все ограничения, связанные с аллергией.'}
+                        ? 'Ваши настройки сохранятся. Приложение откроется без дневного меню. Доступные блюда останутся в каталоге.'
+                        : 'Проверьте время готовки.'}{' '}
+                      Пожалуйста, не отменяйте медицинские исключения аллергенов.
                     </p>
                   </div>
                 );
