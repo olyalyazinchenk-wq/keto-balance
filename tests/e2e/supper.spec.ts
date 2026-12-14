@@ -207,15 +207,15 @@ for (const width of [320,375,390]) {
     await expect(basket.getByRole('status')).toContainText('Всё собрано');
     await page.evaluate(()=>window.scrollTo(0,0));
     await change(4);
-    await expect(basket.getByRole('status')).toContainText('Добрать · 4');
+    await expect(basket.getByRole('status')).toContainText('Осталось купить · 4');
     for(const [food,extra] of [['Куриное филе','400 г'],['Кабачок','1 шт.'],['масло','2 ст. л.'],['Зелень','20 г']]){
-      await expect(row(food).locator('.amount b')).toHaveText('+ '+extra);
+      await expect(row(food).locator('.amount b')).toHaveText(extra);
     }
     for(const food of ['Огурцы','Яйца','Тунец']) await expect(row(food).getByRole('checkbox')).toBeChecked();
     await page.screenshot({path:info.outputPath('guests.png')});
     await change(3);
-    await expect(row('Кабачок').locator('.amount b')).toHaveText('+ 0,5 шт.');
-    await expect(row('Зелень').locator('.amount b')).toHaveText('+ 10 г');
+    await expect(row('Кабачок').locator('.amount b')).toHaveText('0,5 шт.');
+    await expect(row('Зелень').locator('.amount b')).toHaveText('10 г');
     await change(2);
     await expect(basket.getByRole('status')).toContainText('Всё собрано');
     await change(4);
@@ -226,19 +226,91 @@ for (const width of [320,375,390]) {
     await expect(form.getByText('Сохранить')).toBeDisabled();
     await form.locator('input').fill('500');
     await form.getByText('Сохранить').click();
-    await expect(chicken.locator('.amount b')).toHaveText('+ 300 г');
+    await expect(chicken.locator('.amount b')).toHaveText('300 г');
     await chicken.getByRole('checkbox').check();
     await change(3);
-    await expect(basket.getByRole('status')).toContainText('останется 200 г');
+    await expect(basket.getByRole('status')).toContainText('Останется 200 г');
     await basket.getByText('Отменить').click();
     await expect(id('guests-0-4')).toHaveAttribute('aria-pressed','true');
     await change(3);
     await page.reload();
     await page.getByText('Продолжить покупки',{exact:true}).click();
-    await expect(basket.getByRole('status')).toContainText('останется 200 г');
+    await expect(basket.getByRole('status')).toContainText('Останется 200 г');
     await basket.getByRole('button',{name:/Сегодня.*открыть рецепт/}).click();
     await expect(id('recipe-portions-3x')).toHaveAttribute('aria-pressed','true');
     await id('app-back-button').click();
     await expect(id('guests-1-2')).toHaveAttribute('aria-pressed','true');
+  });
+}
+
+for (const width of [320, 375, 390]) {
+  test('release: 500 g before guests, Telegram back, restart '+width, async ({createSession}, info)=>{
+    const {page}=await createSession({id:Date.now()%1000000000,first_name:'Shopper'},
+      {viewport:{width,height:812},theme:width===375?'dark':'light'});
+    const id=(s:string)=>page.getByTestId(s);
+    const button=(name:string)=>page.getByRole('button',{name,exact:true}).first();
+    if(width===320) await page.emulateMedia({reducedMotion:'reduce'});
+    await page.addInitScript(()=>{
+      const tg=(window as any).Telegram.WebApp;
+      tg.isVersionAtLeast=()=>true;
+      tg.safeAreaInset={top:12,bottom:14,left:0,right:0};
+      tg.contentSafeAreaInset={top:9,bottom:3,left:0,right:0};
+      tg.initDataUnsafe.start_param='supper';
+      const callbacks=new Set<()=>void>();
+      tg.BackButton.onClick=(f:()=>void)=>callbacks.add(f);
+      tg.BackButton.offClick=(f:()=>void)=>callbacks.delete(f);
+      (window as any).nativeBack=()=>{if(callbacks.size!==1)throw Error('duplicate or missing native handler');[...callbacks][0]()};
+    });
+    if(width===390) await page.route('**/api/catalog*',async route=>{
+      await new Promise(r=>setTimeout(r,950));await route.continue();
+    });
+    await page.goto('/');
+    await passNewUserStartGate(page);
+    await id('submit-settings-btn').click();
+    await id('supper').waitFor();
+    if(width===320)await page.evaluate(()=>{document.documentElement.style.fontSize='21px'});
+    const fits=async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+    await fits();
+    await button('Открыть список покупок').click();
+    const basket=id('supplies');
+    await expect(basket).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-kb-theme', width===375?'dark':'light');
+    expect(await page.locator('.ff-proof__header').evaluate(x=>parseInt(getComputedStyle(x).paddingTop))).toBeGreaterThanOrEqual(21);
+    const chicken=basket.locator('.purchase').filter({hasText:'Куриное филе'});
+    await chicken.locator('button').click();
+    await page.setViewportSize({width,height:420});
+    const input=basket.locator('.weigh input');
+    await input.fill('500');
+    await expect(input).toBeFocused();
+    await expect(page.getByTestId('bottom-nav-catalog')).toBeHidden();
+    await fits();
+    await button('Сохранить').click();
+    await expect(input).toHaveCount(0);
+    await expect(id('plan-difference')).toContainText('Останется 100 г');
+    await page.setViewportSize({width,height:812});
+    await page.evaluate(()=>window.scrollTo(0,0));
+    const order=()=>basket.getByRole('checkbox').evaluateAll(els=>els.map(e=>e.getAttribute('aria-label')));
+    const initial=await order();
+    await id('guests-0-4').click();
+    const result=id('plan-difference');
+    await expect(result).toContainText('Докупить 300 г');
+    await expect(result).toContainText('Уже есть 500 г · нужно 800 г');
+    await expect(result).toContainText('Завтра без изменений · 2 порции');
+    expect(await order()).toEqual(initial);
+    await expect(id('guests-1-2')).toHaveAttribute('aria-pressed','true');
+    if(width===320)await expect(result.locator('strong')).toHaveCSS('animation-name','none');
+    await fits();
+    await page.screenshot({path:info.outputPath('changed-plans-'+width+'.png')});
+    await basket.getByRole('button',{name:/Сегодня.*открыть рецепт/}).click();
+    await expect(id('recipe-portions-4x')).toHaveAttribute('aria-pressed','true');
+    await page.evaluate(()=>(window as any).nativeBack());
+    await expect(result).toContainText('Докупить 300 г');
+    await page.goto('/?screen=today');
+    await expect(id('food-today')).toContainText('докупить 300 г');
+    await button('Продолжить покупки').click();
+    await expect(result).toContainText('Докупить 300 г');
+    await expect(id('guests-1-2')).toHaveAttribute('aria-pressed','true');
+    await basket.getByRole('button',{name:/Завтра.*открыть рецепт/}).click();
+    await expect(id('recipe-portions-2x')).toHaveAttribute('aria-pressed','true');
   });
 }

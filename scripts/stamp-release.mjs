@@ -12,7 +12,20 @@ const report = JSON.parse(readFileSync(reportPath, 'utf8'));
 if (report.summary?.status !== 'PASSED') {
   throw new Error(`Release publication blocked: catalog validation status is ${report.summary?.status} with ${report.summary?.errorCount} errors`);
 }
-writeFileSync('dist/catalog-validation-report.json', `${JSON.stringify(report, null, 2)}\n`);
+// Project only the runtime copies after immutable archive verification.
+// Preserve old IDs and ingredient hashes. Never rewrite catalogs/archive.
+for (const file of readdirSync('dist').filter(name => /^released-catalog.*[.]json$/.test(name))) {
+  const path = join('dist',file);
+  const catalog = JSON.parse(readFileSync(path,'utf8'));
+  catalog.recipes = catalog.recipes.filter(r => r.mode === 'keto');
+  const ids = new Set(catalog.recipes.map(r => r.id));
+  for (const key of ['released_ids','public_released_ids','owner_review_ids']) {
+    if (Array.isArray(catalog[key])) catalog[key] = catalog[key].filter(id => ids.has(id));
+  }
+  writeFileSync(path, JSON.stringify(catalog, null, 2));
+}
+// Detailed source validation remains in docs, outside the served directory.
+writeFileSync('dist/catalog-validation-report.json', JSON.stringify({timestamp:report.timestamp,summary:report.summary}));
 
 const assets = readdirSync('dist/assets').sort();
 if (!assets.some(name => name.endsWith('.js')) || !assets.some(name => name.endsWith('.css'))) {

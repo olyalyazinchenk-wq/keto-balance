@@ -34,7 +34,7 @@ export function Supper({ options, saved, save, open, show, warning, settings }: 
     .some(s => s.toLowerCase().includes(query.trim().toLowerCase())));
   function replace(index: number | null) { change(index); search(''); }
   return <section className="supper" data-testid="supper">
-    <small>КетоКомпас</small><h1>Что на ужин?</h1>
+    <small>{picked.length===1 ? 'КетоКомпас' : 'Два ужина'}</small><h1>{picked.length===1 ? 'Ужин на сегодня' : 'Сегодня и завтра'}</h1>
     {warning && <p role="alert">{warning}</p>}
     {!picked.length ? <>
       <p role="status">{options.length ? 'Нет быстрых вариантов на 15 минут.' : 'Сейчас нет блюд под твои настройки. Сохрани ограничения по аллергии.'}</p>
@@ -43,12 +43,12 @@ export function Supper({ options, saved, save, open, show, warning, settings }: 
     </> : <>
       <div className="portions"><b>Порций на блюдо</b>{portionSizes.map(n =>
         <button key={n} aria-pressed={picked.every((_,i)=>perDish(i)===n)} onClick={() => {setUnify(true); setPortions(n)}}>{n}</button>)}</div>
-      {picked.length>1 && perDish(0)!==perDish(1) && <p>Сегодня {perDish(0)}, про запас {perDish(1)}. Кнопки выше меняют обе порции.</p>}
+      {picked.length>1 && perDish(0)!==perDish(1) && <p>Сегодня {perDish(0)}, завтра {perDish(1)}. Кнопки выше меняют обе порции.</p>}
       {quick && <p>Быстрый подбор до 15 минут. При замене видны все варианты.</p>}
       {picked.map((r,i) => <article key={r.id} className="meal">
         <button className="meal-open" onClick={() => open(r.id,perDish(i))}>
           <FoodImage src={photoForRecipe(r.id)!} alt="" width="108" height="104"/>
-          <span><small>{i ? 'Про запас' : 'Сегодня'} · {r.prepMinutes} мин</small><strong>{r.title}</strong>
+          <span><small>{i ? 'Завтра' : 'Сегодня'} · {r.prepMinutes} мин</small><strong>{r.title}</strong>
           <span>{r.portionsVariants[perDish(i)].ingredients[0].name} · {r.portionsVariants[perDish(i)].ingredients[0].amountLabel}</span></span>
         </button>
         <div className="meal-links">
@@ -94,7 +94,11 @@ function QuantityForm({ item, close, submit }: {
   const valid=/^\d{1,7}([.,]\d{1,2})?$/.test(raw.trim()) && num<=1000000;
   return <form className="weigh" onSubmit={e=>{e.preventDefault(); if(valid) submit(num)}}>
     <label>Сколько уже есть, {item.unit}
-      <input type="text" inputMode="decimal" autoFocus onFocus={e=>e.target.select()}
+      <input type="text" inputMode="decimal" autoFocus onFocus={e=>{
+          e.target.select();
+          const field=e.currentTarget;
+          requestAnimationFrame(()=>field.closest('form')?.scrollIntoView({block:'center'}));
+        }}
         value={raw} placeholder="0" onChange={e=>setRaw(e.target.value)}/>
     </label>
     {!valid && raw && <p role="alert">Укажи число от 0 до 1 000 000, до двух знаков после запятой.</p>}
@@ -121,8 +125,8 @@ function GroceryLine({ item, editing, edit, update }: {
       </label>
       {unit ? <button type="button" className="amount" aria-expanded={editing}
         aria-label={'Уточнить количество · '+name} onClick={()=>edit(editing ? null : id)}>
-        <b key={missing}>{done ? fmt(stock) : (stock ? '+ ' : '')+fmt(missing)}</b>
-        <span>{done ? 'уже есть' : stock ? 'добрать' : 'взять'}</span>
+        <b key={missing}>{done ? fmt(stock) : fmt(missing)}</b>
+        <span>{done ? 'уже есть' : stock ? 'докупить' : 'уточнить'}</span>
       </button> : <b>{amountLabel}</b>}
     </div>
     {unit && missing>0 && ['шт.','банка'].includes(unit) && !Number.isInteger(missing) &&
@@ -135,22 +139,23 @@ function GroceryLine({ item, editing, edit, update }: {
 export function Supplies({ options, saved, warning, save, open, show }: Props) {
   const [editing, edit]=useState<string|null>(null);
   const [before, rememberBefore]=useState<Dinner|null>(null);
-  const [priority, setPriority]=useState<string[]>(()=>{
-    try { return saved ? dinnerList(saved,options).filter(x=>!x.done).map(x=>x.id) : []; }
-    catch { return []; }
-  });
   const [failed, setFailed]=useState(false);
   let list: ReturnType<typeof dinnerList> = [];
   try { if (saved) list = dinnerList(saved, options); } catch { /* Show recovery below. */ }
   const left = list.filter(x=>!x.done).length;
   const surplus = list.filter(x=>x.unit && x.stock>x.total);
   const hasStock=list.some(x=>x.stock || x.done);
-  // Reorder only after a resize. Moving rows under the user's thumb while checking is unsafe.
-  const rows=[...list].sort((a,b)=>Number(priority.includes(b.id))-Number(priority.includes(a.id)));
+  const partial = list.find(x=>x.stock>0 && x.missing>0);
+  const highlight = surplus[0] ?? partial;
+  const unchanged = saved && before && before.ids.join()===saved.ids.join()
+    ? saved.ids.findIndex((_,i)=>portionsAt(before,i)===portionsAt(saved,i)) : -1;
+  const changed = saved && before && saved.ids.some((_,i)=>portionsAt(before,i)!==portionsAt(saved,i));
+  const fixed = changed && unchanged>=0 ? unchanged : 1;
+  const fixedCount = saved && saved.ids.length>1 ? portionsAt(saved,fixed) : 0;
   function apply(next:Dinner, resize=false) {
     if (!saved) return;
     if (resize) {
-      try { setPriority(dinnerList(next,options).filter(x=>!x.done).map(x=>x.id)); }
+      try { dinnerList(next,options); }
       catch { setFailed(true); return; }
     }
     setFailed(false); rememberBefore(saved); save(next); edit(null); triggerHaptic('selection');
@@ -158,7 +163,7 @@ export function Supplies({ options, saved, warning, save, open, show }: Props) {
   return <section className="supper cart" data-testid="supplies">
     <div className="cart-head"><h1>Мои покупки</h1>
       {before && <button className="undo" onClick={()=>{
-        save(before); rememberBefore(null); edit(null); setPriority([]); triggerHaptic('selection');
+        save(before); rememberBefore(null); edit(null); triggerHaptic('selection');
       }}>Отменить</button>}</div>
     {warning && <p role="alert">{warning}</p>}
     {failed && <p role="alert">Не удалось пересчитать. Прежний список сохранён.</p>}
@@ -167,7 +172,7 @@ export function Supplies({ options, saved, warning, save, open, show }: Props) {
         <div className="guest-title">Сколько порций?</div>
         {saved.ids.map((id,i)=>{
           const recipe=options.find(r=>r.id===id)!;
-          const label=i?'Про запас':'Сегодня';
+          const label=i?'Завтра':'Сегодня';
           return <div className="guest-row" key={id}>
             <button type="button" className="dish" onClick={()=>open(id,portionsAt(saved,i))}
               aria-label={label+' · '+recipe.title+' · открыть рецепт'}>
@@ -179,12 +184,27 @@ export function Supplies({ options, saved, warning, save, open, show }: Props) {
           </div>;
         })}
       </div>
-      <div className="balance-header" role="status" aria-live="polite" aria-atomic="true">
-        <h2>{left ? (hasStock ? 'Добрать' : 'Купить')+' · '+left : 'Всё собрано'}</h2>
-        {surplus.map(x=><div className="carry" key={x.id}>{x.name} · останется {displayAmount(Math.round((x.stock-x.total)*100)/100,x.unit)}</div>)}
+      <div className="basket-result" role="status" aria-live="polite" aria-atomic="true">
+        <div className={'delta-box'+(highlight ? ' delta-active' : '')} data-testid="plan-difference">
+          <small>{highlight?.name ?? (saved.ids.length>1 ? 'На оба ужина' : 'На ужин')}</small>
+          {highlight ? <>
+            <strong key={highlight.missing+'-'+highlight.total}>
+              {highlight.done ? 'Останется '+displayAmount(Math.round((highlight.stock-highlight.total)*100)/100,highlight.unit)
+                : 'Докупить '+displayAmount(highlight.missing,highlight.unit)}
+            </strong>
+            <span>Уже есть {displayAmount(highlight.stock,highlight.unit)} · нужно {highlight.amountLabel}</span>
+          </> : <>
+            <strong>{left ? 'Что уже есть?' : 'Всё собрано'}</strong>
+            <span>{left ? 'Нажми на количество, чтобы указать вес.' : 'Меняй порции, если планы изменятся.'}</span>
+          </>}
+          {fixedCount>0 && <span className="fixed-day">{fixed===0 ? 'Сегодня' : 'Завтра'}{changed && unchanged>=0 ? ' без изменений' : ''} · {fixedCount} {fixedCount===1 ? 'порция' : 'порции'}</span>}
+        </div>
+        <div className="balance-header">
+        <h2>{left ? (hasStock ? 'Осталось купить' : 'Купить')+' · '+left : 'Всё собрано'}</h2>
+        </div>
       </div>
-      <p className="basket-help">Отметь, что уже есть. Если взято другое количество, нажми на цифру справа.</p>
-      {rows.map(item=><GroceryLine key={item.id} item={item} editing={editing===item.id} edit={edit}
+      <p className="basket-help">Галочка означает, что всё количество уже есть. Если взято меньше или больше, нажми на цифру.</p>
+      {list.map(item=><GroceryLine key={item.id} item={item} editing={editing===item.id} edit={edit}
         update={value=>apply(remember(saved,item,value))}/>)}
       <p>Галочка учитывает всё нужное количество. Указан вес для готовки. Список хранится на этом устройстве.</p>
     </> : <p role="alert">{saved ? 'Не удалось собрать список. Проверь состав в рецептах.' : 'Сохранённых ужинов пока нет.'}</p>}

@@ -35,7 +35,7 @@ export function EditorialCatalog({ recipes, onOpenRecipe, onDinner }: RecipePick
     .some(value => value.toLocaleLowerCase('ru').includes(normalized)));
   return <section className="editorial-picker" data-testid="editorial-catalog">
     <h1>Рецепты</h1>
-    <button type="button" className="line dinner-link" onClick={onDinner}>Собрать два ужина и список покупок</button>
+    <button type="button" className="line dinner-link" onClick={onDinner}>Два ужина · докупить только недостающее</button>
     <label className="editorial-search">
       <span>Поиск по рецептам</span>
       <input type="search" placeholder="Блюдо или ингредиент" value={query} onChange={event => setQuery(event.target.value)} />

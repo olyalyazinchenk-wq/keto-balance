@@ -705,18 +705,44 @@ def create_app(
         except (ValueError, TypeError):
             return False
 
-    def preview_recipe_ids(data):
+    def preview_recipe_ids(data, uid=None):
         # Keep the existing five-slot preview, without relying on breakfast-first file order.
         eligible = [r['id'] for r in data.get('recipes', []) if r.get('mode') == 'keto']
         # Keep the two existing staples. Other monthly catalogs keep their own
         # first five unless the entire dinner selection is admitted.
         featured = ['k1', 'k2', 'k8', 'k9', 'k28']
-        return featured if set(featured).issubset(eligible) else eligible[:5]
+        if not set(featured).issubset(eligible):
+            return eligible[:5]
+        # Prior accounts retain their original five alongside the dinner cards.
+        # Set the actual UTC cutover at installation. Registration time is server-owned.
+        if uid:
+            cutover = os.environ.get("KETO_PREVIEW_SWITCH_UTC", "2026-12-13 21:00:00")
+            with get_db_connection(active_db) as conn:
+                existing = conn.execute(
+                    "SELECT 1 FROM users WHERE user_id=? AND datetime(created_at)<datetime(?)",
+                    (uid, cutover),
+                ).fetchone()
+            if existing:
+                return list(dict.fromkeys(featured + [i for i in eligible if i in ('k3', 'k4', 'k5')]))
+        return featured
+
+    # Owner-only historical review can run on an unbundled archive. In a deployed
+    # bundle this filter also applies to the owner and any admin snapshots.
+    release_bundle = (resolved_dist / "release.json").is_file()
 
     def catalog_for_access(data, target_uid, is_owner):
+        if is_owner and not release_bundle:
+            return {**data, 'access':'full'}
+        # Old snapshots can contain inactive modes. Never send those cards to WebViews.
+        cards = [r for r in data.get('recipes', []) if r.get('mode') == 'keto']
+        allowed_ids = {r['id'] for r in cards}
+        data = {**data, 'recipes': cards, **{
+            name: [rid for rid in data.get(name, []) if rid in allowed_ids]
+            for name in ('released_ids', 'public_released_ids', 'owner_review_ids') if name in data
+        }}
         if is_owner or paid_access(target_uid):
             return {**data, 'access': 'full'}
-        preview_ids = preview_recipe_ids(data)
+        preview_ids = preview_recipe_ids(data, target_uid)
         allowed = set(preview_ids)
         if target_uid:
             old_menu = (get_pilot_user(target_uid, db_path=active_db).get('state') or {}).get('menu') or {}
@@ -790,7 +816,7 @@ def create_app(
                 raise HTTPException(status_code=400, detail='В текущей версии можно составлять и менять только кето-меню. Прежний рацион сохранён; откройте настройки питания для нового меню.')
             if changed and not paid_access(target_uid):
                 public_cat = catalog_service.get_catalog_data(is_owner=False)
-                preview_ids = set(preview_recipe_ids(public_cat))
+                preview_ids = set(preview_recipe_ids(public_cat, target_uid))
                 selected_ids = {rid for day in new_menu.get('days', []) for rid in (day.get('slots') or {}).values()}
                 if new_menu.get('numDays') != 1 or new_menu.get('meals') != 2 or not selected_ids.issubset(preview_ids):
                     raise HTTPException(status_code=403, detail='Для нового месячного меню и замен требуется действующий доступ. Сохранённое меню остаётся доступным.')
@@ -943,7 +969,7 @@ def create_app(
             raise HTTPException(status_code=403, detail="Access denied: admin snapshot requires owner permissions")
 
         recipe = catalog_service.get_recipe_by_id(recipe_id, catalog_id=catalog_id, is_owner=is_owner)
-        if not recipe:
+        if not recipe or ((release_bundle or not is_owner) and recipe.get('mode') != 'keto'):
             raise HTTPException(
                 status_code=404,
                 detail=f"Recipe '{recipe_id}' is not available or not released in stage '{active_settings.app_stage}'"

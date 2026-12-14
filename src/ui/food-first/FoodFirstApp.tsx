@@ -1,5 +1,5 @@
 import { Supper, Supplies, DinnerTrial } from './Supper';
-import { dinnerOptions, readDinner, restoreDinner, type Dinner } from './dinnerPlan';
+import { dinnerList, dinnerOptions, readDinner, restoreDinner, type Dinner } from './dinnerPlan';
 import { useAppNavigation, type NavigationMemory } from './navigation';
 import { Lifehacks } from './Lifehacks';
 import { Progress } from './Progress';
@@ -20,7 +20,7 @@ import { KitchenTimerWidget } from './KitchenTimerWidget';
 import type { ActiveKitchenTimer } from './kitchenTimerState';
 import { loadActiveTimer, saveActiveTimer, clearActiveTimer } from './kitchenTimerState';
 import { timerDeadline, remainingTimerSeconds } from './kitchenTimer';
-import { triggerHaptic } from '../../tma/telegram';
+import { getMiniApp, triggerHaptic } from '../../tma/telegram';
 import { toFoodCard, photoForRecipe } from './model';
 import { meetsStandardKetoIngredients } from '../../domain/ketoMenuPolicy';
 import { resolveDayMenuSlots } from './state';
@@ -33,6 +33,7 @@ import PrivateSupportPage from '../../pages/PrivateSupportPage';
 import { EducationGuides } from './EducationGuides';
 import { createEducationGuideLoader } from '../../api/loadEducationGuides';
 import { KetoRules, PrivacyInfo } from './ClientInfo';
+import './release.css';
 
 export interface FoodFirstAppProps {
   navigationMemory?: NavigationMemory;
@@ -67,7 +68,9 @@ function getInitialRoute(): { screen: ScreenId; recipeId?: string } {
   try {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      const qScreen = params.get('screen')?.toLowerCase();
+      const launch = getMiniApp()?.initDataUnsafe?.start_param ?? params.get('tgWebAppStartParam');
+      const qScreen = params.get('screen')?.toLowerCase() ??
+        (launch === 'supplies' || launch === 'supper' ? launch : null);
       const qRecipe = params.get('recipe');
       if (qScreen && ['today', 'catalog', 'compass', 'supper', 'supplies', 'trial', 'menu', 'recipe', 'shopping', 'support', 'diary', 'more', 'rules', 'education', 'guides', 'lifehacks', 'progress'].includes(qScreen)) {
         return { screen: qScreen as ScreenId, recipeId: qRecipe || undefined };
@@ -522,6 +525,16 @@ export function FoodFirstApp({
       setStored({ key, plan, warning });
     },
   };
+  const shoppingSummary = useMemo(() => {
+    if (!saved) return '';
+    try {
+      const items = dinnerList(saved,options);
+      const partial = items.find(x=>x.stock>0 && !x.done);
+      if (partial) return partial.name+' · докупить '+partial.missing.toLocaleString('ru-RU')+' '+partial.unit;
+      const left = items.filter(x=>!x.done).length;
+      return left ? 'Осталось купить · '+left+' из '+items.length : 'Всё собрано. Порции можно изменить.';
+    } catch { return 'Открой покупки для проверки.'; }
+  }, [saved,options]);
   const hero = options.find(r => r.id === saved?.ids[0]) ?? options[0];
 
   const isRenderingRecipeScreenForTimer = currentScreen === 'recipe' &&
@@ -557,6 +570,7 @@ export function FoodFirstApp({
       {(currentScreen === 'today' || visited.has('today')) && (
         <div hidden={currentScreen !== 'today'}>
         <FoodToday
+          shoppingSummary={shoppingSummary}
           dinnerTitle={hero?.title}
           dinnerMinutes={hero?.prepMinutes}
           dinnerPhoto={hero && photoForRecipe(hero.id)}

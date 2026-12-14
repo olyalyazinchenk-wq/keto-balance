@@ -11,6 +11,7 @@ export interface FoodTodayProps {
   dinnerPhoto?: string | null;
   dinnerMinutes?: number;
   single?: boolean;
+  shoppingSummary?: string;
   resume?: boolean;
   onProgress?: () => void;
   onTrial?: () => void;
@@ -43,7 +44,7 @@ function FoodPhoto({ card }: { card: FoodCard }) {
 }
 
 export function FoodToday({
-  dateLabel, dinnerTitle, dinnerPhoto, dinnerMinutes, single, resume, onProgress, onOpenDinner, onTrial,
+  dateLabel, shoppingSummary, dinnerTitle, dinnerPhoto, dinnerMinutes, single, resume, onProgress, onOpenDinner, onTrial,
   onOpenLearning,
   onOpenCompass,
   onOpenCatalog,
@@ -72,10 +73,10 @@ export function FoodToday({
     <section className="ff-today" data-testid="food-today" data-ui-revision="appetizing-month-03">
       <header className="supper cover" data-testid="home-hero-banner">
         <small>КетоКомпас</small>
-        <h1>{single ? 'Мой ужин' : resume ? 'Мои ужины' : 'Ужин и запасной вариант'}</h1>
+        <h1>{resume ? 'Мои ужины' : 'Планы на ужин поменялись?'}</h1>
         {dinnerPhoto && <FoodImage src={dinnerPhoto} alt={'Иллюстрация блюда «'+dinnerTitle+'»'} width="640" height="390" retryable />}
-        <h2>{dinnerTitle ?? 'Подберём блюдо по твоим настройкам'}</h2>
-        {dinnerMinutes && <p>{dinnerMinutes} мин · {resume ? 'Поменялись планы? Пересчитай покупки' : single ? 'Порции и покупки' : 'Одна покупка на два блюда'}</p>}
+        <h2>{dinnerTitle ?? 'Подберём блюдо по твоим настройкам'}{dinnerMinutes ? <span className="meal-time"> · {dinnerMinutes} мин</span> : null}</h2>
+        <p>{resume ? shoppingSummary : 'Выбери блюда и отметь, что уже есть. Докупи только недостающее.'}</p>
         <button className="clay" type="button" onClick={onOpenDinner}>{resume ? 'Продолжить покупки' : single ? 'Открыть ужин' : 'Выбрать ужины'}</button>
         <div className="cover-links">
           <button type="button" onClick={onOpenCompass}>Подобрать блюдо</button>

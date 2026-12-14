@@ -1624,7 +1624,7 @@ export default function PilotApp() {
   // Render by Phase
   if (phase === 'init' || phase === 'authenticating' || phase === 'loading') {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-[var(--kb-bg)] text-[var(--kb-text-1)]">
+      <div className="kb-recovery min-h-screen flex items-center justify-center p-6 bg-[var(--kb-bg)] text-[var(--kb-text-1)]">
         <div className="max-w-md w-full p-8 bg-[var(--kb-surface)] rounded-2xl shadow-sm border border-[#E5DECF] text-center space-y-4">
           <div className="w-10 h-10 border-4 border-[#5F7161] border-t-transparent rounded-full animate-spin mx-auto" />
           <h2 className="text-xl font-bold">
@@ -1640,7 +1640,7 @@ export default function PilotApp() {
 
   if (phase === 'unauthorized' || phase === 'error' || phase === 'conflict') {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-[var(--kb-bg)] text-[var(--kb-text-1)]">
+      <div className="kb-recovery min-h-screen flex items-center justify-center p-6 bg-[var(--kb-bg)] text-[var(--kb-text-1)]">
         <div className="max-w-md w-full p-8 bg-[var(--kb-surface)] rounded-2xl shadow-sm border border-[#E5DECF] space-y-5">
           <div className="text-center">
 
