@@ -7,7 +7,7 @@ def calculate_nutrition(weight: float, mode: str = "keto", goal: str = "loss") -
     """
     Расчет воды и макронутриентов на основе веса, цели и режима питания.
     """
-    # Водный баланс: 30-35 мл на кг веса, минимум 2.0 л для кето/карнивора
+    # Водный баланс: 30-35 мл на кг веса, минимум 2.0 л для кето
     water = max(2.0, round(weight * 0.033, 1))
     
     # Базовый калораж: ~28-30 ккал на кг, минус 15-20% при снижении веса
@@ -17,18 +17,12 @@ def calculate_nutrition(weight: float, mode: str = "keto", goal: str = "loss") -
     else:
         target_kcal = round(base_kcal)
         
-    if mode == "carnivore":
-        # Карнивор: 75% жиры, 25% белки, 0% углеводы
-        # 1 г белка = 4 ккал, 1 г жира = 9 ккал
-        protein_g = round((target_kcal * 0.28) / 4)
-        fat_g = round((target_kcal * 0.72) / 9)
-        carbs_g = 0
-    else:
-        # Кето: 70% жиры, 25% белки, 5% чистые углеводы (до 20-25г)
-        protein_g = round((target_kcal * 0.25) / 4)
-        fat_g = round((target_kcal * 0.70) / 9)
-        carbs_g = min(25, round((target_kcal * 0.05) / 4))
-        
+    if mode != "keto":
+        raise ValueError("Unsupported meal plan")
+    protein_g = round((target_kcal * 0.25) / 4)
+    fat_g = round((target_kcal * 0.70) / 9)
+    carbs_g = min(25, round((target_kcal * 0.05) / 4))
+
     return {
         "weight": weight,
         "mode": mode,
@@ -40,7 +34,7 @@ def calculate_nutrition(weight: float, mode: str = "keto", goal: str = "loss") -
     }
 
 def format_calc_result(data: Dict[str, Any]) -> str:
-    mode_title = "🥑 Кето-питание" if data["mode"] == "keto" else "🥩 Карнивор-рацион"
+    mode_title = "🥑 Кето-питание"
     return (
         f"🎯 <b>Ваш персональный расчёт Кето Баланс</b>\n\n"
         f"Формат: <b>{mode_title}</b>\n"

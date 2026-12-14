@@ -1,0 +1,79 @@
+/* Telegram's insets are independent of the browser viewport. */
+:root {--rc-clay:#923e28; --rc-soft:#f6e6d9; --rc-ink:#302320; --rc-muted:#705848; --rc-paper:#fbf8f1}
+html[data-kb-theme="dark"] {--rc-clay:#ffbc9f;--rc-soft:#483028;--rc-ink:#fff7ec;--rc-muted:#e7d1bf;--rc-paper:#201c19}
+.ff-proof {
+  min-height:var(--kb-viewport-height,100dvh);
+  padding-inline-start:max(env(safe-area-inset-left),calc(var(--kb-safe-left,0px) + var(--kb-content-left,0px)));
+  padding-inline-end:max(env(safe-area-inset-right),calc(var(--kb-safe-right,0px) + var(--kb-content-right,0px)));
+  padding-bottom:calc(100px + var(--kb-safe-bottom,0px) + var(--kb-content-bottom,0px) + var(--kb-timer-inset,0px));
+}
+.ff-proof .ff-proof__header {padding-top:calc(10px + max(env(safe-area-inset-top),var(--kb-safe-top,0px)) + var(--kb-content-top,0px)); flex-wrap:wrap}
+.ff-proof .ff-proof__nav {bottom:calc(8px + max(env(safe-area-inset-bottom),var(--kb-safe-bottom,0px)) + var(--kb-content-bottom,0px))}
+.ff-proof:has(.weigh) .ff-proof__nav {display:none}
+.weigh {scroll-margin:64px 0 100px}
+.ff-proof .supper.cover>h1 {font-size:clamp(1.62rem,8.3vw,2.375rem);max-width:17ch}
+.meal-time {font-size:.86rem;color:var(--rc-muted);white-space:nowrap;font-weight:550}
+.ff-proof .supper .meal-open strong {font-size:1rem}
+.ff-proof .supper .meal-open small {font-size:.72rem}
+.ff-proof .cart .guest-title {font-size:1rem}
+.ff-proof .supper.cart {padding-top:10px}
+.cart .cart-head {margin-bottom:6px}
+.cart .cart-head h1 {font-size:1.55rem}
+.cart .guest-card {padding-top:10px}
+.cart .guest-row {min-height:66px;padding:6px 0}
+.cart .seat-count button {min-height:44px;font-size:1rem}
+.cart .delta-box {margin:14px 0 0;padding:14px 16px;background:var(--paper);border:1px solid var(--edge);border-radius:19px;display:grid;gap:4px;align-content:center;min-height:148px}
+.cart .delta-active {background:var(--rc-soft);border-color:transparent}
+.cart .delta-box small {font-size:.72rem;letter-spacing:.055em}
+.cart .delta-box strong {color:var(--rc-clay);font-size:clamp(1.4rem,7.3vw,1.9rem);font-weight:760;letter-spacing:-.04em;line-height:1.15}
+.cart .delta-box span {font-size:.92rem}
+.cart .delta-box .fixed-day {font-size:.83rem;font-weight:670;color:var(--forest)}
+.cart .balance-header h2 {font-size:1.15rem;margin-top:16px}
+.cart .grocery-check {font-size:.94rem}
+.cart .grocery-main .amount b {font-size:1rem}
+.cart .amount span,.cart .grocery-main.purchase em {font-size:.76rem}
+.cart .basket-help {font-size:.83rem}
+.cart .dish {font-size:.78rem}
+.cart .grocery-check span {overflow-wrap:anywhere}
+.ff-proof :is(.editorial-detail,.food-shopping,.ff-more,.editorial-picker) :is(h1,.food-title) {
+  font-family:system-ui,sans-serif;font-weight:740;letter-spacing:-.035em;line-height:1.12;color:var(--rc-ink);overflow-wrap:anywhere;
+}
+.ff-proof :is(.food-shopping,.ff-more,.editorial-detail,.editorial-picker) :is(.ff-kicker,.kb-eyebrow,.line,.ff-proof__help-btn) {color:var(--rc-clay)}
+.ff-proof .food-recipe .recipe-portions [aria-pressed=true],.ff-proof .recipe-shopping-action,.kb-recovery button {background:#923e28;color:#fff;border-radius:14px}
+.ff-proof :is(.ff-more,.food-shopping,.editorial-detail,.editorial-picker) [role=alert],.kb-recovery>div {background:var(--rc-soft);color:var(--rc-ink);border:0;border-radius:20px}
+.kb-recovery p {color:var(--rc-muted)}
+.ff-proof .food-recipe .recipe-portions button {font-size:.8rem;padding-inline:3px}
+html[data-kb-theme="dark"] .ff-proof,html[data-kb-theme="dark"] .ff-proof :is(.ff-proof__header,.ff-proof__nav,.ff-more,.ff-today,.editorial-picker,.food-shopping,.editorial-detail) {
+  --kb-bg:#201c19;--kb-surface:#2b2522;--kb-text-1:#fff8f1;--kb-text-2:#f1e4d8;--kb-text-3:#d6bead;--ff-ink:#fff8f1;--ff-surface:#2b2522;
+  color:var(--rc-ink);background:var(--rc-paper)
+}
+html[data-kb-theme="dark"] .ff-proof :is(.ff-proof__brand,.ff-proof__help-btn,.ff-proof__nav-btn,.ff-learning-card,.ff-more-link,.ff-learning-card strong,.editorial-recipe-row strong,.ff-nav-label,.ff-section-title h2){color:var(--rc-ink);background:#2b2522}
+html[data-kb-theme="dark"] .ff-proof .ff-proof__nav-btn[aria-current=page]{background:#513125;color:#ffe0cd}
+html[data-kb-theme="dark"] .ff-proof :is(.supper,.dinner-link){--rust:#ffb79d;--paper:#28211d;--ink:#fff8f0;--soft:#e4cbbd;--edge:#695a51;--forest:#bbe4d0;--mint:#1e392f;background:var(--rc-paper)}
+html[data-kb-theme="light"] .ff-proof :is(.supper,.dinner-link){--rust:#933b27;--paper:#fffaf3;--ink:#302320;--soft:#735e52;--edge:#decec0;--forest:#204b40;--mint:#e2ede5;background:transparent}
+@media(prefers-reduced-motion:no-preference){.delta-active strong {animation:recount .18s ease-out}}
+@media(prefers-reduced-motion:reduce){.supper *,.kb-recovery * {animation:none!important;transition:none!important}}
+@media(max-width:360px){
+  .cart .guest-row {flex-wrap:wrap}
+  .cart .dish {flex:1;min-width:105px}
+  .cart .seat-count button {width:31px}
+  .cart .grocery-main.purchase {flex-wrap:wrap}
+  .ff-proof .supper .portions b {font-size:.78rem}
+  .ff-proof .supper .portions {flex-wrap:wrap;gap:4px}
+  .ff-proof .supper .portions button{min-width:36px}
+  .ff-proof .ff-proof__header {padding-inline:10px}
+}
+@media(max-height:580px){
+  .ff-proof .supper.cover>h1{font-size:21px;max-width:none}
+  .ff-proof .cover>img {height:68px}
+  .ff-proof .supper.cover>p{font-size:12px;line-height:1.22}
+}
+.cart .seat-count button[aria-pressed=true],.supper .portions button[aria-pressed=true] {text-decoration:underline;text-underline-offset:4px;font-weight:800}
+.cart .seat-count button:focus-visible,.cart .amount:focus-visible {outline:2px solid var(--rc-clay);outline-offset:2px}
+@media (max-height:480px) and (max-width:350px) {
+  .ff-proof .supper.cover>img {height:56px}
+  .ff-proof .supper.cover h2 {font-size:14px;margin:5px 0}
+  .ff-proof .supper.cover h1 {margin:0 0 6px}
+  .ff-proof .supper.cover .clay {margin:3px 0;min-height:42px}
+  .ff-proof .supper.cover .meal-time {font-size:11px}
+}

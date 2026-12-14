@@ -87,7 +87,7 @@ export function toRecipeViewModel(recipe: Recipe): RecipeViewModel {
   const rawServ = recipe.serv;
   const baseServ = typeof rawServ === 'number' && rawServ > 0 && Number.isFinite(rawServ) ? rawServ : 0;
 
-  const buildPortionVariant = (targetPortions: 1 | 2 | 4) => {
+  const buildPortionVariant = (targetPortions: 1 | 2 | 3 | 4) => {
     if (baseServ <= 0) {
       return {
         portions: 0,
@@ -129,6 +129,7 @@ export function toRecipeViewModel(recipe: Recipe): RecipeViewModel {
     portionsVariants: {
       1: buildPortionVariant(1),
       2: buildPortionVariant(2),
+      3: buildPortionVariant(3),
       4: buildPortionVariant(4),
     },
     steps: recipe.steps,

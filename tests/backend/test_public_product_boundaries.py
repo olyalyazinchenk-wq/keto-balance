@@ -63,6 +63,22 @@ class TestPublicProductBoundaries(unittest.TestCase):
         self.assertEqual(self.client.get('/api/recipes/k6',headers=self.headers).status_code,200)
         self.assertEqual(len(self.client.get('/api/catalog',headers=self.headers).json()['recipes']),6)
 
+    def test_earlier_free_dishes_still_open_only_for_existing_accounts(self):
+        from bot.app_db import get_db_connection
+        for rid in ("k8", "k9", "k28"):
+            self.catalog["recipes"].append({**self.catalog["recipes"][0], "id":rid})
+            self.catalog["released_ids"].append(rid)
+        with get_db_connection(self.db) as conn:
+            conn.execute("INSERT OR IGNORE INTO users(user_id) VALUES (42)")
+            conn.execute("UPDATE users SET created_at='2026-11-10 12:00:00' WHERE user_id=42")
+        with patch.dict(os.environ, {"KETO_PREVIEW_SWITCH_UTC":"2026-12-14 00:00:00"}):
+            self.assertEqual(len(self.client.get("/api/catalog").json()["recipes"]), 5)
+            original = self.client.get("/api/catalog",headers=self.headers).json()
+            self.assertEqual(set(original["released_ids"]),{"k1","k2","k3","k4","k5","k8","k9","k28"})
+            for rid in ("k3","k4","k5"):
+                self.assertEqual(self.client.get("/api/recipes/"+rid,headers=self.headers).status_code,200)
+                self.assertEqual(self.client.get("/api/recipes/"+rid).status_code,403)
+
     def test_paid_access_has_catalog_and_month_until_expiry(self):
         save_user_subscription(self.db,42,'premium','active',(datetime.now(timezone.utc)+timedelta(days=1)).isoformat())
         self.assertEqual(len(self.client.get('/api/catalog',headers=self.headers).json()['recipes']),6)

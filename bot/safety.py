@@ -13,7 +13,8 @@ EMERGENCY_PATTERNS = [
     r"сердц[еа]\s+болит",
     r"задыхаюсь",
     r"удушь[ея]",
-    r"трудно\s+дышать",
+    r"(?:трудно|тяжело)\s+дышать",
+    r"болит\s+(?:в\s+)?груд[ьи]",
     r"не\s+могу\s+дышать",
     r"нехватк[аи]\s+воздуха",
     r"потер[яе]\s+сознания",
@@ -50,8 +51,7 @@ def detect_emergency_symptoms(text: str) -> bool:
     
     # Проверка отрицаний (если пользователь явно пишет, что симптомов нет)
     for neg in NEGATION_PATTERNS:
-        if re.search(neg, norm):
-            return False
+        norm = re.sub(neg, " ", norm)
             
     for pattern in EMERGENCY_PATTERNS:
         if re.search(pattern, norm):

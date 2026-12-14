@@ -51,6 +51,18 @@ class TestMonthlyReleasesImmutability(unittest.TestCase):
     def tearDown(self):
         self.temp_dir.cleanup()
 
+    def test_installed_bundle_filters_archive_for_owner_without_modifying_it(self):
+        (self.dist_dir / 'release.json').write_text('{}',encoding='utf-8')
+        client = TestClient(create_app(dist_dir=self.dist_dir,db_path=self.db_path,settings=self.settings))
+        headers = {'Authorization': f'Bearer {self.owner_token}'}
+        data = client.get('/api/catalog',headers=headers).json()
+        self.assertEqual(len(data['recipes']),20)
+        self.assertTrue(all(r['mode']=='keto' for r in data['recipes']))
+        self.assertFalse(data.get("owner_review_ids"))
+        self.assertEqual(set(data["released_ids"]),{r["id"] for r in data["recipes"]})
+        self.assertEqual(client.get('/api/recipes/c1',headers=headers).status_code,404)
+        self.assertEqual(len(json.loads((self.dist_dir / 'released-catalog.json').read_text(encoding='utf-8'))['recipes']),36)
+
     def test_november_catalog_version_and_isolation(self):
         # 1. Owner fetching November version via API
         res_nov_owner = self.client.get(

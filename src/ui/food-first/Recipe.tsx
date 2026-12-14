@@ -22,14 +22,14 @@ import type { ActiveKitchenTimer } from './kitchenTimerState';
 
 export interface RecipeScreenProps {
   recipe: RecipeViewModel;
-  selectedPortions?: 1 | 2 | 4;
-  onSelectPortions?: (value: 1 | 2 | 4) => void;
+  selectedPortions?: 1 | 2 | 3 | 4;
+  onSelectPortions?: (value: 1 | 2 | 3 | 4) => void;
   checkedIngredients: Record<string, boolean>;
   onToggleIngredient: (key: string) => void;
   checkedSteps: Record<string, boolean>;
   onToggleStep: (key: string) => void;
   onLogCookedMealToDiary?: (recipeTitle: string) => void;
-  onOpenShopping?: (portions: 1 | 2 | 4) => void;
+  onOpenShopping?: (portions: 1 | 2 | 3 | 4) => void;
   activeTimer?: ActiveKitchenTimer | null;
   onStartTimer?: (recipeId: string, recipeTitle: string, minutes: number, stepIndex?: number) => void;
   onPauseTimer?: () => void;
@@ -53,7 +53,7 @@ export function RecipeScreen({
   onResumeTimer,
   onStopTimer,
 }: RecipeScreenProps) {
-  const [localPortions, setLocalPortions] = useState<1 | 2 | 4>(1);
+  const [localPortions, setLocalPortions] = useState<1 | 2 | 3 | 4>(1);
   const portions = selectedPortions ?? localPortions;
   const [section, setSection] = useState<'ingredients' | 'steps'>(() =>
     activeTimer?.recipeId === recipe.id ? 'steps' : 'ingredients'
@@ -282,7 +282,7 @@ export function RecipeScreen({
           className="col-span-4 md:col-span-5 bg-[var(--kb-surface)] border border-[var(--kb-border)] p-4 sm:p-6 space-y-4"
         >
           <div className="recipe-portions" role="group" aria-label="Выбор числа порций">
-            {([1, 2, 4] as const).map(p => (
+            {([1, 2, 3, 4] as const).map(p => (
               <button type="button" key={p} aria-pressed={portions === p} data-testid={`recipe-portions-${p}x`}
                 onClick={() => { triggerHaptic('selection'); (onSelectPortions ?? setLocalPortions)(p); }}>
                 {recipe.portionsVariants[p]?.yieldNote || `${p}×`}
@@ -483,9 +483,10 @@ export function RecipeScreen({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="kb-panel space-y-1.5 p-3 rounded-xl border border-[var(--kb-border)] bg-[var(--kb-surface-muted)]">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--kb-text-3)]">
-                  ДОПУСТИМЫЕ ЗАМЕНЫ
+                  ВАРИАНТЫ ЗАМЕН
                 </div>
                 <ul className="text-xs text-[var(--kb-text-2)] space-y-1">
+                  {!recipe.substitutions.length && <li>Нет проверенных замен для этих условий.</li>}
                   {recipe.substitutions.map((sub, i) => (
                     <li key={i}>— {sub}</li>
                   ))}

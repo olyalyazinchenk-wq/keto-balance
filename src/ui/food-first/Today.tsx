@@ -7,6 +7,15 @@ import './food-image.css';
 import './learning-navigation.css';
 
 export interface FoodTodayProps {
+  dinnerTitle?: string;
+  dinnerPhoto?: string | null;
+  dinnerMinutes?: number;
+  single?: boolean;
+  shoppingSummary?: string;
+  resume?: boolean;
+  onProgress?: () => void;
+  onTrial?: () => void;
+  onOpenDinner?: () => void;
   onOpenLearning?: (screen: 'rules' | 'education' | 'guides' | 'lifehacks') => void;
   onOpenCompass?: () => void;
   onOpenCatalog?: () => void;
@@ -35,7 +44,7 @@ function FoodPhoto({ card }: { card: FoodCard }) {
 }
 
 export function FoodToday({
-  dateLabel,
+  dateLabel, shoppingSummary, dinnerTitle, dinnerPhoto, dinnerMinutes, single, resume, onProgress, onOpenDinner, onTrial,
   onOpenLearning,
   onOpenCompass,
   onOpenCatalog,
@@ -62,27 +71,18 @@ export function FoodToday({
 
   return (
     <section className="ff-today" data-testid="food-today" data-ui-revision="appetizing-month-03">
-      {/* 1. Вводный блок ценности на месяц */}
-      <header className="ff-today__heading">
-        <p className="editorial-opening">Место для вкусного кето</p>
-        <div className="ff-hero" data-testid="home-hero-banner">
-          <div className="editorial-hero-copy">
-            <span>Вкусно, когда по-домашнему</span>
-            <h1>Готовить.<br /> <em>Наслаждаться.</em><br /> Жить.</h1>
-            <p className="ff-hero__desc">Простые блюда, любимые продукты и забота о себе каждый день.</p>
-          </div>
+      <header className="supper cover" data-testid="home-hero-banner">
+        <small>КетоКомпас</small>
+        <h1>{resume ? 'Мои ужины' : 'Планы на ужин поменялись?'}</h1>
+        {dinnerPhoto && <FoodImage src={dinnerPhoto} alt={'Иллюстрация блюда «'+dinnerTitle+'»'} width="640" height="390" retryable />}
+        <h2>{dinnerTitle ?? 'Подберём блюдо по твоим настройкам'}{dinnerMinutes ? <span className="meal-time"> · {dinnerMinutes} мин</span> : null}</h2>
+        <p>{resume ? shoppingSummary : 'Выбери блюда и отметь, что уже есть. Докупи только недостающее.'}</p>
+        <button className="clay" type="button" onClick={onOpenDinner}>{resume ? 'Продолжить покупки' : single ? 'Открыть ужин' : 'Выбрать ужины'}</button>
+        <div className="cover-links">
+          <button type="button" onClick={onOpenCompass}>Подобрать блюдо</button>
+          <button type="button" onClick={onProgress}>Вес и объёмы</button>
         </div>
       </header>
-
-      <section className="editorial-compass-card" aria-labelledby="editorial-compass-title">
-        <div>
-          <span><Sparkles aria-hidden="true" /> КетоКомпас</span>
-          <h2 id="editorial-compass-title">Что мне съесть сегодня?</h2>
-          <button type="button" onClick={onOpenCompass}>Подобрать блюдо <ArrowRight aria-hidden="true" /></button>
-        </div>
-      </section>
-
-      <h2 className="editorial-section-title">Всё, что <em>нужно</em></h2>
       <nav className="ff-learning-links editorial-shortcuts" aria-label="Основы кето и обучение" data-testid="home-learning-links">
         {([
           ['rules', 'Правила кето', Settings],
@@ -97,6 +97,7 @@ export function FoodToday({
       <button type="button" className="ff-more-link editorial-lifehacks-link" data-testid="home-open-lifehacks" onClick={() => onOpenLearning?.('lifehacks')}>
         <span>Лайфхаки · биодобавки</span><ArrowRight aria-hidden="true" />
       </button>
+      <button className="line dinner-link" type="button" onClick={onTrial}>Меню с Ольгой · пробная заявка</button>
       <section aria-labelledby="editorial-home-recipes">
         <div className="editorial-home-recipes-heading">
           <h2 className="editorial-section-title" id="editorial-home-recipes">Домашнее <em>меню</em></h2>
@@ -235,8 +236,8 @@ export function FoodToday({
           <div className="ff-step-item">
             <span className="ff-step-num">2</span>
             <div>
-              <h3>Точный расчёт порций</h3>
-              <p>Каждый рецепт мгновенно масштабируется на 1, 2 или 4 порции с точными граммовками.</p>
+              <h3>Порции на всех</h3>
+              <p>Выбери от 1 до 4 порций. В покупках можно менять каждое блюдо отдельно.</p>
             </div>
           </div>
           <div className="ff-step-item">
@@ -304,7 +305,7 @@ export function FoodToday({
         {isPremium && localSubscription?.expires_at ? (
           <p>Действует до {new Date(localSubscription.expires_at).toLocaleDateString('ru-RU')}</p>
         ) : (
-          <p>Полный доступ к персональному плану на месяц, умным заменам и рецептам автора.</p>
+          <p>Узнай, что входит в доступ к полному каталогу и плану на месяц.</p>
         )}
         {onOpenPaywall && (
           <button

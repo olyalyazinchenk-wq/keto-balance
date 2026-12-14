@@ -27,7 +27,7 @@ export function AppShell({ activeScreen, canGoBack, onGoBack, onNavigate, onOpen
   }, [canGoBack, onGoBack]);
   const isNavHighlighted = (id: ScreenId) => activeScreen === id ||
     (id === 'catalog' && activeScreen === 'recipe') ||
-    (id === 'today' && activeScreen === 'compass') ||
+    (id === 'today' && ['compass','supper','supplies','trial'].includes(activeScreen)) ||
     (id === 'menu' && activeScreen === 'shopping') ||
     (id === 'more' && ['settings', 'start', 'access', 'support', 'diary', 'rules', 'education', 'guides', 'lifehacks', 'progress'].includes(activeScreen));
   return <div className={`ff-proof${hasFloatingTimer ? ' ff-proof--with-timer' : ''}`} data-testid="food-app-shell">

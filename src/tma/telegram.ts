@@ -17,6 +17,7 @@ export type HapticType =
 
 export type MiniApp = {
   initData?: string;
+  initDataUnsafe?: { start_param?: string };
   viewportStableHeight?: number;
   viewportHeight?: number;
   colorScheme?: 'light' | 'dark';
@@ -204,8 +205,10 @@ export function applyTelegramTheme(
       if (root.style) root.style.colorScheme = 'light';
     }
   }
-  const bg = scheme === 'dark' ? '#0B1410' : '#F4F8F5';
-  const card = scheme === 'dark' ? '#12201A' : '#FFFFFF';
+  const nativeColor = (value:string|undefined,fallback:string) =>
+    value && /^#[a-f0-9]{6}$/i.test(value) ? value : fallback;
+  const bg = nativeColor(tg?.themeParams?.bg_color, scheme === 'dark' ? '#0B1410' : '#F4F8F5');
+  const card = nativeColor(tg?.themeParams?.secondary_bg_color, scheme === 'dark' ? '#12201A' : '#FFFFFF');
   syncNativeColors(tg, bg, card);
   return scheme;
 }
@@ -290,10 +293,7 @@ export function setupTelegramApp(
     };
 
     handleViewport = () => {
-      const scheme: 'light' | 'dark' = activeTg?.colorScheme === 'dark' ? 'dark' : 'light';
-      const bg = scheme === 'dark' ? '#0B1410' : '#F4F8F5';
-      const card = scheme === 'dark' ? '#12201A' : '#FFFFFF';
-      syncNativeColors(activeTg, bg, card);
+      applyTelegramTheme(activeTg, root);
     };
 
     activeTg.onEvent?.('themeChanged', handleTheme);
@@ -341,11 +341,16 @@ export function bindBackButton(
 
   const button = tg?.BackButton;
   if (!button || !act) return () => undefined;
-  button.onClick(act);
-  button.show();
+  try {
+    if (tg?.isVersionAtLeast && !tg.isVersionAtLeast('6.1')) return () => undefined;
+    button.onClick(act);
+    button.show();
+  } catch {
+    try { button.offClick?.(act); } catch { /* Native controls optional. */ }
+    return () => undefined;
+  }
   return () => {
-    button.offClick(act!);
-    button.hide();
+    try { button.offClick(act!); button.hide(); } catch { /* Bridge disconnected. */ }
   };
 }
 

@@ -1,0 +1,49 @@
+.ff-proof .cart {--forest:#204b40;--mint:#e2ede5; font-family:system-ui,sans-serif}
+.cart-head,.guest-row,.dish,.seat-count,.grocery-main,.grocery-check,.weigh>div,.weigh label {display:flex;align-items:center}
+.cart-head,.guest-row,.weigh>div,.weigh label {justify-content:space-between}
+.ff-proof .cart .cart-head h1 {font-size:29px;margin:0}
+.cart-head {min-height:46px;margin-bottom:12px}
+.cart .undo {padding:0 5px;font-size:14px;color:var(--rust);font-weight:650}
+.guest-card {border-radius:22px;background:var(--paper);border:1px solid var(--edge);padding:12px 10px 5px}
+.guest-title {padding-left:4px;font-weight:700;font-size:15px;letter-spacing:-.02em}
+.guest-row {gap:6px;min-height:74px;padding:8px 0}
+.guest-row+.guest-row {border-top:1px solid var(--edge)}
+.dish {font-size:12px;font-weight:600;line-height:1.17;text-align:left;gap:7px;min-width:0}
+.dish img {width:44px;height:54px;flex:none;border-radius:12px;object-fit:cover}
+.dish span {overflow-wrap:anywhere}
+.ff-proof .dish small {display:block;font-size:10px;letter-spacing:.07em;margin-bottom:3px}
+.seat-count {background:var(--mint);border-radius:13px;padding:2px;flex:none}
+.seat-count button {font-size:16px;font-weight:670;width:clamp(32px,9.1vw,44px);min-height:42px;color:var(--forest);border-radius:11px}
+.seat-count [aria-pressed=true] {background:var(--forest);color:var(--mint)}
+.ff-proof .balance-header h2 {font-size:23px;letter-spacing:-.03em;margin:19px 0 5px}
+.ff-proof .basket-help {font-size:13px;margin:5px 0 8px}
+.carry {background:var(--mint);color:var(--forest);border-radius:12px;padding:9px 12px;font-weight:640;font-size:14px;margin:8px 0}
+.grocery {border-bottom:1px solid var(--edge)}
+.cart .grocery-main.purchase {padding:0;gap:6px;border:none}
+.grocery-check {gap:10px;min-height:65px;flex:1;font-size:15px;font-weight:570;cursor:pointer}
+.grocery-main.purchase em {font-weight:450;font-size:12px;color:var(--soft);margin-top:2px;text-decoration:none}
+.cart .grocery-main.purchase input:checked+span {text-decoration:none}
+.cart .grocery-main input {accent-color:var(--forest)}
+.amount {text-align:right;min-width:78px;min-height:56px;padding:6px 0;color:var(--rust)}
+.cart .grocery-main .amount b {display:block;font-size:16px;line-height:1.3}
+.amount span {font-size:12px;display:block;color:var(--soft)}
+.collected .amount {color:var(--forest)}
+.pack-note {font-size:12px;margin:-2px 0 9px 32px;color:var(--forest);font-weight:600}
+.weigh {margin-bottom:10px;background:var(--paper);padding:12px;border:1px solid var(--edge);border-radius:15px}
+.weigh label {font-size:14px;gap:12px;font-weight:600}
+.weigh input {border:1px solid var(--edge);border-radius:10px;width:42%;padding:10px;color:inherit;font-size:18px;background:transparent}
+.ff-proof .weigh .clay {width:auto;font-size:14px;min-height:44px;margin:8px 0 0;padding:8px 18px}
+.weigh button {font-size:14px}
+@media(prefers-reduced-motion:no-preference) {
+  .amount b,.carry {animation:recount .18s ease-out}
+  @keyframes recount {from {transform:translateY(4px);opacity:.35}to {transform:none;opacity:1}}
+  .seat-count button {transition:background-color .15s,color .15s}
+}
+@media(max-width:359px){
+  .ff-proof .supper.cart {padding:12px}
+  .cart .guest-card {padding-inline:8px}
+  .dish img {width:34px;height:46px}
+  .dish {font-size:11px;gap:5px}
+  .seat-count button {width:30px}
+}
+@media(prefers-color-scheme:dark){.ff-proof .cart{--forest:#bbe4d0;--mint:#1e392f}}
