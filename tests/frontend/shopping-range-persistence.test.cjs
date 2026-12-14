@@ -618,6 +618,9 @@ describe('Shopping Range Persistence & Checkmarks Isolation (Codex Proof)', () =
       resolveSelectedDate,
       availableCatalogs: [{ catalog_id: novCatalog.catalog_id, catalog_month: '2026-11', accessible: true }],
       createMenuController: (...args) => {
+        // Fix the replacement pool so cream, herbs and butter actually become
+        // obsolete even when the generator rotates through every allowed dish.
+        args[1] = ['k3','k4','k5','k27','k13','k14','k15'];
         const real = createMenuController(...args);
         return { ...real, createUserMenu: (opts) => real.createUserMenu({ ...opts, random: () => 0.999 }) };
       },

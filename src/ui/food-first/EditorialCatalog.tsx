@@ -1,3 +1,4 @@
+import { PortionMacros } from './Macros';
 import { FoodImage } from './FoodImage';
 import { useId, useRef, useState } from 'react';
 import type { RecipeViewModel } from './contract';
@@ -20,6 +21,7 @@ function RecipeRows({ recipes, onOpenRecipe }: RecipePickerProps) {
           <span>
             <small>{recipe.slotLabel} · {recipe.prepMinutes} мин</small>
             <strong>{recipe.title}</strong>
+            <PortionMacros recipe={recipe} />
           </span>
           <ArrowRight aria-hidden="true" />
         </button>
@@ -30,8 +32,10 @@ function RecipeRows({ recipes, onOpenRecipe }: RecipePickerProps) {
 
 export function EditorialCatalog({ recipes, onOpenRecipe, onDinner }: RecipePickerProps) {
   const [query, setQuery] = useState('');
+  const [baking, setBaking] = useState(false);
+  const isBaking = (r: RecipeViewModel) => r.portionsVariants[1]?.ingredients.some(i => /миндальная мука/i.test(i.name));
   const normalized = query.trim().toLocaleLowerCase('ru');
-  const matching = recipes.filter(recipe => [recipe.title, ...(recipe.portionsVariants[1]?.ingredients ?? []).map(item => item.name)]
+  const matching = recipes.filter(recipe => (!baking || isBaking(recipe)) && [recipe.title, ...(recipe.portionsVariants[1]?.ingredients ?? []).map(item => item.name)]
     .some(value => value.toLocaleLowerCase('ru').includes(normalized)));
   return <section className="editorial-picker" data-testid="editorial-catalog">
     <h1>Рецепты</h1>
@@ -40,6 +44,7 @@ export function EditorialCatalog({ recipes, onOpenRecipe, onDinner }: RecipePick
       <span>Поиск по рецептам</span>
       <input type="search" placeholder="Блюдо или ингредиент" value={query} onChange={event => setQuery(event.target.value)} />
     </label>
+    {recipes.some(isBaking) && <button type="button" className="line dinner-link" aria-pressed={baking} onClick={() => setBaking(!baking)}>{baking ? 'Показать все блюда' : 'Миндальная выпечка · ' + recipes.filter(isBaking).length}</button>}
     <RecipeRows recipes={matching} onOpenRecipe={onOpenRecipe} />
     {!matching.length && <p role="status">{normalized ? 'По этому запросу ничего не найдено.' : 'Пока нет рецептов, подходящих под ваши настройки.'}</p>}
   </section>;

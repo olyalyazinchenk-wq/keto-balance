@@ -21,18 +21,10 @@ import {
 } from './state';
 import './menu-food.css';
 import { photoForRecipe } from './model';
-import { dailyMenuCarbs, KETO_DAILY_CARB_LIMIT } from '../../core/keto-engine/menuCarbs';
+import { DayMacros, PortionMacros } from './Macros';
 import { replacementCandidates } from '../../domain/menu';
 import type { Recipe } from '../../domain/types';
 import { triggerHaptic, bindBackButton } from '../../tma/telegram';
-
-function DailyCarbohydrateTotal({ recipes }: { recipes: ReadonlyArray<RecipeViewModel | null | undefined> }) {
-  const values = recipes.map(recipe => recipe?.portionsVariants[1]?.nutrition);
-  const reviewed = values.flatMap(value => value?.status === 'reviewed' ? [{ nc: value.profile.netCarbs }] : []);
-  return reviewed.length > 0 && reviewed.length === values.length
-    ? <p data-testid="daily-net-carbs">{dailyMenuCarbs(reviewed).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} г чистых углеводов за день на человека</p>
-    : <p data-testid="daily-net-carbs">Дневной итог появится после проверки состава всех блюд. Целевой предел — {KETO_DAILY_CARB_LIMIT} г на человека.</p>;
-}
 
 export interface MenuScreenProps {
   menu: GeneratedMenu;
@@ -83,6 +75,7 @@ export function MenuScreen({
     currentRecipeId: string;
   } | null>(null);
 
+  const [query, setQuery] = useState('');
   const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!replacingSlot) return;
@@ -119,6 +112,8 @@ export function MenuScreen({
       null, undefined, 'keto',
     ).map(recipe => recipe.id))
     : null;
+  const alternatives = matchingRecipes.filter(r => [r.title, ...(r.portionsVariants[1]?.ingredients ?? []).map(i => i.name)]
+    .some(text => text.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru'))));
   const appliedConditionsText = formatAppliedConditionsSummary(settings);
   const diversity = evaluateSevenDayDiversity(matchingRecipes, menu.days.length);
 
@@ -272,7 +267,8 @@ export function MenuScreen({
       ) : (
         <section aria-label={`Меню: ${currentDay.label}`} className="fm-meals">
           <h2>{currentDay.label}</h2>
-          <DailyCarbohydrateTotal recipes={resolvedSlots.map(slot => slot.recipe)} />
+          {isMonthView && <p className="kb-plan-count">Разных блюд в плане · {new Set(menu.days.flatMap(d => Object.values(d.slots))).size} за {menu.days.length} дн.</p>}
+          <DayMacros recipes={resolvedSlots.map(slot => slot.recipe)} />
           {resolvedSlots.map(({ slotKey, slotLabel, recipe }, idx) => {
             const ingredients = recipe?.portionsVariants[1]?.ingredients ?? [];
             const photo = recipe ? photoForRecipe(recipe.id) : null;
@@ -287,7 +283,7 @@ export function MenuScreen({
                 )}
                 <div className="fm-card__body">
                   <p className="fm-card__label">
-                    {slotLabel} · {SLOT_TIMESTAMPS[idx] || '18:30'}
+                    {slotLabel} · {slotKey === 'dinner' ? '19:00' : SLOT_TIMESTAMPS[idx] || '18:30'}
                   </p>
                   {recipe ? (
                     <>
@@ -302,13 +298,8 @@ export function MenuScreen({
                           </span>
                         )}
                       </div>
-                      {recipe.portionsVariants[1]?.nutrition?.status === 'reviewed' && (
-                        <p>{recipe.portionsVariants[1].nutrition.profile.netCarbs} г чистых углеводов на порцию</p>
-                      )}
-                      <p className="fm-card__subtitle">{recipe.subtitle}</p>
-                      <p className="fm-card__meta">
-                        {recipe.prepMinutes} мин · {recipe.portionsVariants[1]?.nutrition?.status === 'reviewed' ? 'КБЖУ по подтверждённому составу' : 'КБЖУ уточняется автором'}
-                      </p>
+                      <PortionMacros recipe={recipe} />
+                      <p className="fm-card__meta">{recipe.prepMinutes} мин</p>
                       {ingredients.length > 0 && (
                         <p className="fm-card__ingredients">
                           {ingredients
@@ -324,6 +315,7 @@ export function MenuScreen({
                           data-testid={`replace-slot-btn-${slotKey}`}
                           onClick={() => {
                             triggerHaptic('selection');
+                            setQuery('');
                             setReplacingSlot({
                               slotKey,
                               slotLabel,
@@ -415,6 +407,9 @@ export function MenuScreen({
               </button>
             </div>
             <p className="fm-dialog__conditions">{appliedConditionsText}</p>
+            {matchingRecipes.length > 10 && <label className="kb-filter">Найти замену
+              <input type="search" placeholder="Блюдо или продукт" value={query} onChange={e => setQuery(e.target.value)} />
+            </label>}
             {matchingRecipes.length === 0 ? (
               <div
                 className="p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl text-amber-900 dark:text-amber-200 text-sm space-y-1.5"
@@ -443,7 +438,13 @@ export function MenuScreen({
                     Все совместимые с вашими ограничениями блюда уже выбраны в меню на этот день.
                   </div>
                 )}
-                {matchingRecipes.map((candidate) => {
+                {alternatives.length === 0 && <p role="status">Совпадений нет. Попробуйте другой продукт.</p>}
+                {[...alternatives].sort((a, b) => {
+                  const rank = (r: RecipeViewModel) => Number(r.slotType !== replacingSlot.slotKey) * 2 +
+                    Number(menu.days.some(day => Object.values(day.slots).includes(r.id)));
+                  return rank(a) - rank(b);
+                }).map((candidate) => {
+                  const otherDay = menu.days.find(d => d !== currentDay && Object.values(d.slots).includes(candidate.id));
                   const isCurrent = candidate.id === replacingSlot.currentRecipeId;
                   const isAlreadyUsedToday = resolvedSlots.some(
                     (s) => s.slotKey !== replacingSlot.slotKey && s.recipe?.id === candidate.id
@@ -453,6 +454,8 @@ export function MenuScreen({
                     <div className="fm-candidate" key={candidate.id}>
                       <div>
                         <strong>{candidate.title}</strong>
+                        {otherDay && <p>Также в плане · {otherDay.label}</p>}
+                        <PortionMacros recipe={candidate} />
                         <p>
                           {candidate.slotLabel} · {candidate.prepMinutes} мин
                         </p>

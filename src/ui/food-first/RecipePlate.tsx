@@ -84,14 +84,15 @@ export function RecipePlate({ recipe, variant, checkedIngredients, onToggleIngre
         </>
       ) : <p className="recipe-plate__empty">Состав этого блюда пока уточняется.</p>}
 
-      {variant.nutrition?.status === 'reviewed' ? (
-        <section className="recipe-plate__nutrition" aria-label="Пищевая ценность" data-testid="recipe-reviewed-nutrition">
-          <h3>КБЖУ на выбранный выход · {variant.yieldNote}</h3>
+      {variant.nutrition && variant.nutrition.status !== 'unverified' ? (
+        <section className="recipe-plate__nutrition" aria-label="Пищевая ценность" data-testid={variant.nutrition.status === 'reviewed' ? 'recipe-reviewed-nutrition' : 'recipe-candidate-nutrition'}>
+          <h3>{variant.nutrition.status === 'candidate' && 'Пробный расчёт · '}КБЖУ на выбранный выход · {variant.yieldNote}</h3>
           <dl className="recipe-plate__macros">
             {([
               ['Энергия', variant.nutrition.profile.calculatedCalories, 'ккал'],
               ['Белки', variant.nutrition.profile.protein, 'г'],
               ['Жиры', variant.nutrition.profile.fat, 'г'],
+              ['Все углеводы', variant.nutrition.profile.carbs, 'г'],
               ['Чистые углеводы', variant.nutrition.profile.netCarbs, 'г'],
             ] as const).map(([label, value, unit]) => <div key={label}><dt>{label}</dt><dd>{value.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} {unit}</dd></div>)}
           </dl>

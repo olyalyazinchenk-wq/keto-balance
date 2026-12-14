@@ -796,6 +796,19 @@ async def post_init(application: Application):
                 logger.warning('Support queue unavailable: %s', type(exc).__name__)
             await asyncio.sleep(3)
     application.bot_data['support_worker'] = asyncio.create_task(_support_loop())
+    from bot.renewal import enabled, remind_once
+    if enabled() and get_settings().is_production and not get_settings().is_owner_mode:
+        async def _renewal_loop():
+            settings = get_settings()
+            excluded = set(settings.owner_allowlist or ()) | set(settings.pilot_invitee_ids)
+            while True:
+                try:
+                    attempted = await remind_once(application.bot, support_db, excluded=excluded)
+                except Exception as exc:
+                    logger.warning('Renewal notice unavailable: %s', type(exc).__name__)
+                    attempted = False
+                await asyncio.sleep(1 if attempted else 300)
+        application.bot_data['renewal_worker'] = asyncio.create_task(_renewal_loop())
     commands = [
         BotCommand("start", "🌿 Главное меню"),
         BotCommand("ask", "👩⚕️ Задать вопрос нутрициологу (в ЛС)"),

@@ -1,6 +1,6 @@
 import { RECIPES } from '../../data/recipes';
 import type { Recipe } from '../../domain/types';
-import { calculateReviewedRecipeNutrition } from '../../core/keto-engine/recipeNutrition';
+import { previewRecipeNutrition, calculateReviewedRecipeNutrition } from '../../core/keto-engine/recipeNutrition';
 import type { PortionIngredientFixture, RecipeViewModel, GeneratedMenu } from './contract';
 
 function inferDepartment(name: string): PortionIngredientFixture['department'] {
@@ -105,7 +105,9 @@ export function toRecipeViewModel(recipe: Recipe): RecipeViewModel {
       portions: targetPortions,
       yieldNote: formatPortionsLabel(targetPortions),
       nutritionStatus: '[УТОЧНИТЬ]' as const,
-      nutrition: calculateReviewedRecipeNutrition(recipe, targetPortions),
+      nutrition: recipe.editorial_status === 'candidate' && recipe.nutrition?.status === 'candidate'
+        ? previewRecipeNutrition(recipe, targetPortions)
+        : calculateReviewedRecipeNutrition(recipe, targetPortions),
       ingredients: recipe.ing.map(([name, amount]) => ({
         name,
         amountLabel: scaleAmount(amount, factor),

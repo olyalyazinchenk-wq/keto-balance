@@ -34,6 +34,7 @@ def main():
     parser.add_argument("--dist", type=str, default="", help="Path to isolated dist directory (defaults to latest scratch build or dist/)")
     parser.add_argument("--catalog", type=str, default="", help="Path to synthetic test catalog JSON (defaults to fixture catalog)")
     parser.add_argument("--db", type=str, default="", help="Path to isolated test SQLite DB")
+    parser.add_argument("--month-review", action="store_true", help="Allow one synthetic owner for isolated draft menu checks")
     args = parser.parse_args()
 
     if args.port in FORBIDDEN_PORTS:
@@ -109,6 +110,8 @@ def main():
     released_ids = frozenset(catalog_data.get("released_ids", []))
     settings = AppSettings(
         app_stage="test",
+        access_mode="owner" if args.month_review else "public",
+        owner_allowlist=frozenset({9515}) if args.month_review else None,
         telegram_bot_token=SYNTHETIC_SIGNING_KEY,
         allow_anonymous_preview=False,
         allow_demo_auth=True,

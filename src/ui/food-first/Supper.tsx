@@ -1,3 +1,4 @@
+import { PortionMacros } from './Macros';
 import './basket.css';
 import { type BasketLine, portionsAt, remember, resizeDinner, displayAmount } from './basket';
 import { useState } from 'react';
@@ -48,7 +49,7 @@ export function Supper({ options, saved, save, open, show, warning, settings }: 
       {picked.map((r,i) => <article key={r.id} className="meal">
         <button className="meal-open" onClick={() => open(r.id,perDish(i))}>
           <FoodImage src={photoForRecipe(r.id)!} alt="" width="108" height="104"/>
-          <span><small>{i ? 'Завтра' : 'Сегодня'} · {r.prepMinutes} мин</small><strong>{r.title}</strong>
+          <span><small>{i ? 'Завтра' : 'Сегодня'} · {r.prepMinutes} мин</small><strong>{r.title}</strong>{r.portionsVariants[1]?.nutrition?.profile && <PortionMacros recipe={r} />}
           <span>{r.portionsVariants[perDish(i)].ingredients[0].name} · {r.portionsVariants[perDish(i)].ingredients[0].amountLabel}</span></span>
         </button>
         <div className="meal-links">

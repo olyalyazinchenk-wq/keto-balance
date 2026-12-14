@@ -571,6 +571,7 @@ export function FoodFirstApp({
         <div hidden={currentScreen !== 'today'}>
         <FoodToday
           shoppingSummary={shoppingSummary}
+          dayDishes={resolvedSlots.map(s => s.recipe)}
           dinnerTitle={hero?.title}
           dinnerMinutes={hero?.prepMinutes}
           dinnerPhoto={hero && photoForRecipe(hero.id)}
@@ -777,7 +778,7 @@ export function FoodFirstApp({
             <p className="ff-kicker">Аккаунт и доступ</p>
             <h2>{isPremium ? 'Подписка активна' : 'Базовый доступ'}</h2>
             {isPremium && localSubscription?.expires_at && <p>Действует до {new Date(localSubscription.expires_at).toLocaleDateString('ru-RU')}</p>}
-            <button type="button" className="ff-action" data-testid="more-open-paywall-btn" onClick={handleOpenPaywall}>Условия доступа и подписка</button>
+            <button type="button" className="ff-action" data-testid="more-open-paywall-btn" onClick={handleOpenPaywall}>{localSubscription?.available_products?.some(p => p.id === 'renew_month') ? 'Продлить на 30 дней' : 'Условия доступа и подписка'}</button>
           </section>
                     <KetoRules />
           <PrivacyInfo />

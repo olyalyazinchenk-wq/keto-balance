@@ -131,8 +131,18 @@ export function generateMenu(
     targetDays = numDays;
   }
 
+  // Penalise meals built around the same ingredients, even if names differ.
+  const features = new Map(eligible.map(r => [r.id, new Set(r.ing.flatMap(([name]) => {
+    const family = name.toLowerCase().match(/курин|индейк|говяж|свин|бекон|лосос|горбуш|скумбри|тунец|миндал|кабач|брокколи|капуст|шампиньон|шпинат|авокадо|огурец|сладкий перец|творог/);
+    return family ? [family[0]] : [];
+  }))]));
+  const shared = (a: string, b: string) => [...features.get(a)!].filter(f => features.get(b)!.has(f)).length;
   const days: DayMenu[] = [];
-  const recentDaysHistory: string[] = [];
+  const lastDay = new Map<string, number>();
+  const frequency = new Map<string, number>();
+  const pairs = new Set<string>();
+  const combinations = new Set<string>();
+  const signature = (ids: string[]) => JSON.stringify(ids.slice().sort());
   const previousMonth = new Set(opts.previousMonthRecipeIds);
   const usedThisMonth = new Set<string>();
 
@@ -159,29 +169,51 @@ export function generateMenu(
         throw new Error(`Не удалось подобрать разные блюда на ${dateStr} с учётом исключений и лимита углеводов.`);
       }
 
-      // Ищем предпочтительную категорию
-      let candidates = available.filter(r => {
-        if (slotKey === "snack") return r.cat === "snack" || r.cat === "dessert" || r.cat === "prep";
-        return r.cat === slotKey;
-      });
-
-      // Если в категории нет вариантов — берём из любого доступного eligible
-      if (candidates.length === 0) {
-        candidates = available;
+      // Use the whole permitted pool before recycling a small category.
+      // Lunch and dinner can exchange mains. Soups and salads count as mains.
+      const preferred = (r: Recipe) => slotKey === 'snack'
+        ? ['snack', 'dessert', 'prep'].includes(r.cat)
+        : slotKey === 'lunch' ? ['lunch', 'salad', 'soup'].includes(r.cat) : r.cat === slotKey;
+      const main = (r: Recipe) => ['lunch', 'dinner', 'salad', 'soup'].includes(r.cat);
+      let finalCandidates = available;
+      const prefer = (test: (r: Recipe) => boolean) => {
+        const subset = finalCandidates.filter(test);
+        if (subset.length) finalCandidates = subset;
+      };
+      if (mode === 'keto' && (slotKey === 'lunch' || slotKey === 'dinner')) {
+        prefer(main);
+      } else {
+        prefer(preferred);
       }
-
-      // Приоритет блюдам, которые не использовались в последние 1-2 дня
-      const recentSet = new Set(recentDaysHistory.slice(-Math.min(recentDaysHistory.length, meals * 2)));
-      const freshCandidates = candidates.filter(r => !recentSet.has(r.id));
-      let finalCandidates = freshCandidates.length > 0 ? freshCandidates : candidates;
-      if (targetDays >= 28 && previousMonth.size > 0) {
-        const unused = finalCandidates.filter(r => !usedThisMonth.has(r.id));
-        const newToUser = unused.filter(r => !previousMonth.has(r.id));
-        if (newToUser.length > 0) finalCandidates = newToUser;
-        else if (unused.length > 0) finalCandidates = unused;
+      const uses = (r: Recipe) => frequency.get(r.id) ?? 0;
+      const gap = (r: Recipe) => dayIdx - (lastDay.get(r.id) ?? -100);
+      if (slotIndex === slotKeys.length - 1 && targetDays >= 7) {
+        prefer(r => gap(r) >= 2);
+        prefer(r => !combinations.has(signature([...usedTodayIds, r.id])));
       }
+      prefer(r => gap(r) >= 3);
+      const fewest = Math.min(...finalCandidates.map(uses));
+      prefer(r => uses(r) === fewest);
+      if (targetDays >= 28 && previousMonth.size) {
+        prefer(r => !usedThisMonth.has(r.id) && !previousMonth.has(r.id));
+      }
+      if (meals === 3 || meals === 4) {
+        // Keep a distinct dinner pool while fresh dishes exist for both slots.
+        if (fewest === 0) prefer(preferred);
+      }
+      prefer(r => gap(r) >= 7);
+      prefer(r => selectedRecipes.every(other => !pairs.has(other.id + ':' + r.id)));
+      const longest = Math.max(...finalCandidates.map(gap));
+      prefer(r => gap(r) >= Math.max(2, longest - 1));
+      prefer(preferred);
 
       // Детерминированный выбор по переданному random
+      if (targetDays >= 7 && finalCandidates.length > 1) {
+        const score = (r: Recipe) => 5 * selectedRecipes.reduce((n, other) => n + shared(r.id, other.id), 0)
+          + Object.values(days[dayIdx - 1]?.slots ?? {}).reduce((n, id) => n + shared(r.id, id), 0);
+        const best = Math.min(...finalCandidates.map(score));
+        prefer(r => score(r) === best);
+      }
       const idx = Math.floor(rand() * finalCandidates.length);
       const chosen = finalCandidates[Math.min(idx, finalCandidates.length - 1)];
       
@@ -189,10 +221,34 @@ export function generateMenu(
       selectedRecipes.push(chosen);
       usedThisMonth.add(chosen.id);
       usedTodayIds.add(chosen.id);
-      recentDaysHistory.push(chosen.id);
+      lastDay.set(chosen.id, dayIdx);
+      frequency.set(chosen.id, uses(chosen) + 1);
+      for (const id of usedTodayIds) if (id !== chosen.id) pairs.add(id + ':' + chosen.id);
     }
 
+    combinations.add(signature([...usedTodayIds]));
     days.push({ date: dateStr, slots });
+  }
+
+  // Only exchange unique dishes between identical slots. This leaves daily
+  // limits, exclusions, the choice of meals and the no-repeat guarantee intact.
+  if (mode === 'keto' && targetDays >= 28 && usedThisMonth.size === targetDays * meals) {
+    const byId = new Map(eligible.map(r => [r.id, r]));
+    const penalty = (day: DayMenu, key: string, id: string) => {
+      const rest = Object.entries(day.slots).filter(([k]) => k !== key).map(([,v]) => v);
+      if (dailyMenuCarbs([...rest, id].map(v => byId.get(v)!)) > KETO_DAILY_CARB_LIMIT) return Infinity;
+      return rest.reduce((n,v) => n + shared(id,v),0);
+    };
+    for (const day of days) for (const key of slotKeys) {
+      const id = day.slots[key];
+      const cost = penalty(day, key, id);
+      if (!cost) continue;
+      const swap = days.find(other => {
+        const next = other.slots[key];
+        return penalty(day, key, next) === 0 && penalty(other, key, id) < cost + penalty(other, key, next);
+      });
+      if (swap) [day.slots[key], swap.slots[key]] = [swap.slots[key], id];
+    }
   }
 
   const computedMonth = `${startYear}-${String(startMonthIdx + 1).padStart(2, "0")}`;
