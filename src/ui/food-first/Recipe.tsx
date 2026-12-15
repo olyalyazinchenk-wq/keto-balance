@@ -1,3 +1,4 @@
+import { KitchenGuide } from './KitchenGuide';
 import { PortionMacros } from './Macros';
 import { FoodImage } from './FoodImage';
 import './recipe-shopping-food.css';
@@ -22,6 +23,7 @@ import { timerDeadline, remainingTimerSeconds } from './kitchenTimer';
 import type { ActiveKitchenTimer } from './kitchenTimerState';
 
 export interface RecipeScreenProps {
+  garnet?: boolean;
   recipe: RecipeViewModel;
   selectedPortions?: 1 | 2 | 3 | 4;
   onSelectPortions?: (value: 1 | 2 | 3 | 4) => void;
@@ -39,6 +41,7 @@ export interface RecipeScreenProps {
 }
 
 export function RecipeScreen({
+  garnet,
   recipe,
   selectedPortions,
   onSelectPortions,
@@ -54,6 +57,7 @@ export function RecipeScreen({
   onResumeTimer,
   onStopTimer,
 }: RecipeScreenProps) {
+  const [guided,guide]=useState(false);
   const [localPortions, setLocalPortions] = useState<1 | 2 | 3 | 4>(1);
   const portions = selectedPortions ?? localPortions;
   const [section, setSection] = useState<'ingredients' | 'steps'>(() =>
@@ -241,6 +245,7 @@ export function RecipeScreen({
                 onClick={() => {
                   triggerHaptic('impact_light');
                   setSection('steps');
+                  guide(!!garnet);
                   requestAnimationFrame(() => document.getElementById('editorial-steps')?.scrollIntoView({ block: 'start' }));
                 }}
                 data-testid="recipe-start-step-btn"
@@ -370,6 +375,11 @@ export function RecipeScreen({
             </span>
           </div>
 
+          {garnet && section==='steps' && recipe.steps.length>0 && (guided ?
+            <KitchenGuide key={recipe.id} steps={recipe.steps}
+              initial={recipe.steps.findIndex((_,i)=>!checkedSteps[recipe.id+':step:'+i])}
+              start={startStepTimer} exit={()=>guide(false)}/> :
+            <button className="g-guide-open" onClick={()=>guide(true)}>Готовим с Ольгой</button>)}
           {/* Плашка таймера, если он запущен */}
           {timerVisible && (
             <div
@@ -413,7 +423,7 @@ export function RecipeScreen({
           {(() => {
             const hasAnyStepTimer = recipe.steps.some((s) => extractStepTimerMinutes(s) !== null);
             return (
-              <ol className="space-y-4">
+              <ol hidden={!!garnet && guided} className="space-y-4">
                 {recipe.steps.map((step, idx) => {
                   const stepKey = `${recipe.id}:step:${idx}`;
                   const isChecked = Boolean(checkedSteps[stepKey]);

@@ -34,6 +34,8 @@ import { EducationGuides } from './EducationGuides';
 import { createEducationGuideLoader } from '../../api/loadEducationGuides';
 import { KetoRules, PrivacyInfo } from './ClientInfo';
 import './release.css';
+import { Garnet } from './Garnet';
+import './garnet.css';
 
 export interface FoodFirstAppProps {
   navigationMemory?: NavigationMemory;
@@ -69,6 +71,8 @@ function getInitialRoute(): { screen: ScreenId; recipeId?: string } {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const launch = getMiniApp()?.initDataUnsafe?.start_param ?? params.get('tgWebAppStartParam');
+      const target = /^recipe_(k[0-9]{1,5})$/.exec(launch ?? '');
+      if (target && !params.has('screen')) return {screen:'recipe', recipeId:target[1]};
       const qScreen = params.get('screen')?.toLowerCase() ??
         (launch === 'supplies' || launch === 'supper' ? launch : null);
       const qRecipe = params.get('recipe');
@@ -510,7 +514,16 @@ export function FoodFirstApp({
   const [stored, setStored] = useState(() => readDinner(key, options));
   useEffect(() => { setStored(readDinner(key, options)); }, [key]);
   const saved = stored.key === key ? restoreDinner(stored.plan, options) : null;
+  const [previousPlan, setPreviousPlan] = useState<{key: typeof key; plan: Dinner} | null>(null);
+  const [garnet, setGarnet] = useState(() => {
+    try {
+      const design = new URLSearchParams(location.search).get('design');
+      return (design ?? localStorage.getItem('kb:design')) === 'garnet';
+    } catch { return false; }
+  });
   const dinner = {
+    previousPlan: previousPlan?.key === key ? restoreDinner(previousPlan.plan, options) : null,
+    rememberPlan: (plan: Dinner | null) => setPreviousPlan(plan ? {key,plan} : null),
     options, saved, warning: stored.warning, show: navigateTo,
     settings: () => onOpenSettings?.('keto'),
     open: (id: string, portions: number) => {
@@ -546,6 +559,8 @@ export function FoodFirstApp({
 
   return (
     <AppShell
+      garnet={garnet}
+      onDinnerBag={saved ? () => navigateTo('supplies') : undefined}
       activeScreen={currentScreen}
       canGoBack={navEntries.length > 1 || currentScreen !== 'today'}
       onGoBack={learningBack && ['education', 'guides'].includes(currentScreen) ? learningBack : navigateBack}
@@ -573,6 +588,11 @@ export function FoodFirstApp({
       {(currentScreen === 'today' || visited.has('today')) && (
         <div hidden={currentScreen !== 'today'}>
         <FoodToday
+          cover={garnet && hero && photoForRecipe(hero.id) ? <Garnet
+            key={JSON.stringify([key,saved?.ids,saved?.startDate])}
+            options={options} saved={saved} open={dinner.open} summary={shoppingSummary}
+            shop={()=>navigateTo(saved?'supplies':'supper')} edit={()=>navigateTo('supper')}
+            progress={()=>navigateTo('progress')} compass={()=>navigateTo('compass')} /> : undefined}
           shoppingSummary={shoppingSummary}
           dayDishes={resolvedSlots.map(s => s.recipe)}
           dinnerTitle={hero?.title}
@@ -669,7 +689,7 @@ export function FoodFirstApp({
 
       {currentScreen === 'recipe' && (
         activeRecipe && isRecipeEligible ? (
-          <RecipeScreen
+          <RecipeScreen garnet={garnet}
             key={activeRecipe.id}
             recipe={profile.settings?.restrictions?.length
               ? { ...activeRecipe, substitutions: [] } : activeRecipe}
@@ -770,6 +790,10 @@ export function FoodFirstApp({
         <div className="ff-more" data-testid="more-screen">
           <h1>Ещё</h1>
           <section aria-label="Настройки и помощь">
+            <button type="button" className="ff-more-link" aria-pressed={garnet} onClick={()=>{
+              try {localStorage.setItem('kb:design',garnet?'classic':'garnet')} catch { /* session only */ }
+              setGarnet(!garnet);
+            }}>Гранатовый вечер<span>{garnet?'Вкл':'Выкл'}</span></button>
             <h2>Твоё питание</h2>
             <button type="button" className="ff-more-link" data-testid="more-open-progress" onClick={() => navigateTo('progress')}>Мой прогресс · вес и объёмы<span aria-hidden="true">→</span></button>
             {onOpenSettings && <button type="button" className="ff-more-link" data-testid="more-open-settings-btn" onClick={() => onOpenSettings()}>Настройки питания<span aria-hidden="true">→</span></button>}

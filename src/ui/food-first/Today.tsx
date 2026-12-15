@@ -9,6 +9,7 @@ import './food-image.css';
 import './learning-navigation.css';
 
 export interface FoodTodayProps {
+  cover?: React.ReactNode;
   dinnerTitle?: string;
   dayDishes?: (RecipeViewModel | null)[];
   dinnerPhoto?: string | null;
@@ -47,7 +48,7 @@ function FoodPhoto({ card }: { card: FoodCard }) {
 }
 
 export function FoodToday({
-  dateLabel, dayDishes, shoppingSummary, dinnerTitle, dinnerPhoto, dinnerMinutes, single, resume, onProgress, onOpenDinner, onTrial,
+  cover, dateLabel, dayDishes, shoppingSummary, dinnerTitle, dinnerPhoto, dinnerMinutes, single, resume, onProgress, onOpenDinner, onTrial,
   onOpenLearning,
   onOpenCompass,
   onOpenCatalog,
@@ -74,7 +75,7 @@ export function FoodToday({
 
   return (
     <section className="ff-today" data-testid="food-today" data-ui-revision="appetizing-month-03">
-      <header className="supper cover" data-testid="home-hero-banner">
+      {cover ?? <header className="supper cover" data-testid="home-hero-banner">
         <small>КетоКомпас</small>
         <h1>{resume ? 'Мои ужины' : 'Планы на ужин поменялись?'}</h1>
         {dinnerPhoto && <FoodImage src={dinnerPhoto} alt={'Иллюстрация блюда «'+dinnerTitle+'»'} width="640" height="390" retryable />}
@@ -85,7 +86,7 @@ export function FoodToday({
           <button type="button" onClick={onOpenCompass}>Подобрать блюдо</button>
           <button type="button" onClick={onProgress}>Вес и объёмы</button>
         </div>
-      </header>
+      </header>}
       <nav className="ff-learning-links editorial-shortcuts" aria-label="Основы кето и обучение" data-testid="home-learning-links">
         {([
           ['rules', 'Правила кето', Settings],

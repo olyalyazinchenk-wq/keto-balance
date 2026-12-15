@@ -2,8 +2,29 @@ import type { RecipeViewModel } from './contract';
 import { basket, remember } from './basket';
 import { photoForRecipe } from './model';
 
-export type Dinner = { ids: string[]; portions: number; have: string[]; counts?: number[]; stock?: Record<string, number> };
+export type Dinner = { startDate?: string; ids: string[]; portions: number; have: string[]; counts?: number[]; stock?: Record<string, number> };
 export const portionSizes = [1, 2, 3, 4];
+
+// These are local calendar days. Adding 24 hours can skip a day around DST.
+export function dinnerDate(date = new Date()) {
+  return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
+}
+
+function isDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  return dinnerDate(new Date(value+'T12:00:00')) === value;
+}
+
+export function dinnerLabel(plan: Dinner | null, index: number, now = new Date()) {
+  if (!plan?.startDate) return index ? 'Завтра' : 'Сегодня';
+  const date = new Date(plan.startDate+'T12:00:00');
+  date.setDate(date.getDate()+index);
+  if (dinnerDate(date) === dinnerDate(now)) return 'Сегодня';
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate()+1);
+  if (dinnerDate(date) === dinnerDate(tomorrow)) return 'Завтра';
+  return date.toLocaleDateString('ru-RU', {day:'numeric',month:'short',...(date.getFullYear()!==now.getFullYear() ? {year:'numeric'} : {})});
+}
 
 export function dinnerOptions(recipes: RecipeViewModel[]) {
   // The caller has already applied access, mode, ingredient and profile rules.
@@ -26,6 +47,7 @@ export function restoreDinner(raw: unknown, options: RecipeViewModel[]): Dinner 
   if (plan.stock !== undefined && (!plan.stock || typeof plan.stock !== 'object' || Array.isArray(plan.stock) ||
       Object.values(plan.stock).some(n => !Number.isFinite(n) || n<0 || n>1000000))) return null;
   let restored: Dinner = {ids:plan.ids,portions:plan.portions,have:plan.have,counts:plan.counts,stock:plan.stock};
+  if (isDate(plan.startDate)) restored.startDate = plan.startDate;
   if (!plan.stock && plan.have.length) {
     restored = {...restored, stock:{}, have:[]};
     for (const row of basket(restored, options)) {

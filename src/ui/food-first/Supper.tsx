@@ -1,17 +1,19 @@
 import { PortionMacros } from './Macros';
 import './basket.css';
-import { type BasketLine, portionsAt, remember, resizeDinner, displayAmount } from './basket';
+import { type BasketLine, portionsAt, remember, resizeDinner, replanDinner, displayAmount } from './basket';
 import { useState } from 'react';
 import type { RecipeViewModel } from './contract';
 import { photoForRecipe } from './model';
 import { FoodImage } from './FoodImage';
 import { triggerHaptic } from '../../tma/telegram';
-import { dinnerList, portionSizes, type Dinner } from './dinnerPlan';
+import { dinnerLabel, dinnerDate, dinnerList, portionSizes, type Dinner } from './dinnerPlan';
 import './supper.css';
 
 type Props = {
   options: RecipeViewModel[];
   saved: Dinner | null;
+  previousPlan?: Dinner | null;
+  rememberPlan?: (plan: Dinner | null) => void;
   warning: string;
   save: (next: Dinner | null) => void;
   open: (r: string, portions: number) => void;
@@ -19,7 +21,7 @@ type Props = {
   settings: () => void;
 };
 
-export function Supper({ options, saved, save, open, show, warning, settings }: Props) {
+export function Supper({ options, saved, save, open, show, warning, settings, rememberPlan }: Props) {
   const params = new URLSearchParams(location.search);
   const requested = Number(params.get('people'));
   const quick = params.get('quick') === '1';
@@ -33,23 +35,37 @@ export function Supper({ options, saved, save, open, show, warning, settings }: 
   const picked = ids.map(id => options.find(r => r.id === id)).filter((r): r is RecipeViewModel => !!r);
   const available = options.filter(r => !ids.includes(r.id) && [r.title,...r.portionsVariants[1].ingredients.map(i => i.name)]
     .some(s => s.toLowerCase().includes(query.trim().toLowerCase())));
+  const [restart, setRestart] = useState(false);
+  const dated = !restart && !quick ? saved : null;
+  const day = (i:number) => dinnerLabel(dated, i);
+  const oldPlan = dated?.startDate && dated.startDate !== dinnerDate();
+  let preview: ReturnType<typeof replanDinner> | null = null;
+  try {
+    if (picked.length && picked.length === ids.length) {
+      preview = replanDinner(saved, {
+        ids, startDate: dated?.startDate ?? dinnerDate(), portions:perDish(0),
+        counts:ids.map((_,i)=>perDish(i)), have:[]
+      }, options);
+    }
+  } catch { /* Keep the existing list if ingredient data is missing. */ }
   function replace(index: number | null) { change(index); search(''); }
   return <section className="supper" data-testid="supper">
-    <small>{picked.length===1 ? 'КетоКомпас' : 'Два ужина'}</small><h1>{picked.length===1 ? 'Ужин на сегодня' : 'Сегодня и завтра'}</h1>
+    <small>{picked.length===1 ? 'КетоКомпас' : 'Два ужина'}</small><h1>{oldPlan ? 'Мои ужины' : picked.length===1 ? 'Ужин на сегодня' : 'Сегодня и завтра'}</h1>
     {warning && <p role="alert">{warning}</p>}
     {!picked.length ? <>
       <p role="status">{options.length ? 'Нет быстрых вариантов на 15 минут.' : 'Сейчас нет блюд под твои настройки. Сохрани ограничения по аллергии.'}</p>
       {options.length ? <button className="clay" onClick={() => select(options.slice(0,2).map(r => r.id))}>Показать без лимита времени</button> :
         <button className="clay" onClick={settings}>Настройки питания</button>}
     </> : <>
+      {oldPlan && <button className="line" onClick={()=>setRestart(true)}>Перенести на сегодня{ids.length>1 ? ' и завтра' : ''}</button>}
       <div className="portions"><b>Порций на блюдо</b>{portionSizes.map(n =>
         <button key={n} aria-pressed={picked.every((_,i)=>perDish(i)===n)} onClick={() => {setUnify(true); setPortions(n)}}>{n}</button>)}</div>
-      {picked.length>1 && perDish(0)!==perDish(1) && <p>Сегодня {perDish(0)}, завтра {perDish(1)}. Кнопки выше меняют обе порции.</p>}
+      {picked.length>1 && perDish(0)!==perDish(1) && <p>{day(0)} · {perDish(0)}, {day(1)} · {perDish(1)}. Кнопки выше меняют обе порции.</p>}
       {quick && <p>Быстрый подбор до 15 минут. При замене видны все варианты.</p>}
       {picked.map((r,i) => <article key={r.id} className="meal">
         <button className="meal-open" onClick={() => open(r.id,perDish(i))}>
           {photoForRecipe(r.id) && <FoodImage src={photoForRecipe(r.id)!} alt="" width="108" height="104"/>}
-          <span><small>{i ? 'Завтра' : 'Сегодня'} · {r.prepMinutes} мин</small><strong>{r.title}</strong>{r.portionsVariants[1]?.nutrition?.profile && <PortionMacros recipe={r} />}
+          <span><small>{day(i)} · {r.prepMinutes} мин</small><strong>{r.title}</strong>{r.portionsVariants[1]?.nutrition?.profile && <PortionMacros recipe={r} />}
           <span>{r.portionsVariants[perDish(i)].ingredients[0].name} · {r.portionsVariants[perDish(i)].ingredients[0].amountLabel}</span></span>
         </button>
         <div className="meal-links">
@@ -58,7 +74,7 @@ export function Supper({ options, saved, save, open, show, warning, settings }: 
           {i===1 && <button onClick={() => { select(ids.slice(0,1)); replace(null); }}>Убрать</button>}
         </div>
       </article>)}
-      {ids.length===1 && options.length>1 && <button className="line" onClick={() => replace(1)}>Добавить запасной вариант</button>}
+      {ids.length===1 && options.length>1 && <button className="line" onClick={() => replace(1)}>{oldPlan ? 'Добавить ужин · '+day(1) : 'Добавить ужин на завтра'}</button>}
       {slot!==null && <div className="alternatives">
         <button className="line" onClick={() => replace(null)}>Закрыть подбор</button>
         <input type="search" aria-label="Блюдо или продукт" placeholder="Блюдо или продукт" value={query} onChange={e => search(e.target.value)}/>
@@ -67,11 +83,16 @@ export function Supper({ options, saved, save, open, show, warning, settings }: 
           const next=ids.slice(); next[slot]=r.id; select(next); replace(null);
         }}>{photoForRecipe(r.id) && <FoodImage src={photoForRecipe(r.id)!} alt="" width="64" height="64"/>}<span>{r.title} · {r.prepMinutes} мин{r.portionsVariants[1]?.nutrition?.profile && <PortionMacros recipe={r} />}</span></button>)}
       </div>}
-      <button className="clay" onClick={() => {
-        const same=saved && saved.ids.join()===ids.join();
-        save({ ids, portions:perDish(0), counts:ids.map((_,i)=>perDish(i)), have: same ? saved.have : [], stock:same ? saved.stock : {} }); triggerHaptic('success'); show('supplies');
+      {!preview && <p role="alert">Не удалось пересчитать. Прежний список сохранён.</p>}
+      {!!preview?.removed.length && <p role="status">В новый список не войдут отметки: {preview.removed.join(', ')}.</p>}
+      <button className="clay" disabled={!preview} onClick={() => {
+        if (!preview) return;
+        rememberPlan?.(saved);
+        save(preview.next);
+        triggerHaptic('success');
+        show('supplies');
       }}>Открыть список покупок</button>
-      <p>Блюда и отметки сохраняются на этом устройстве. В списке можно менять порции отдельно. Замена самого блюда начнёт новый список.</p>
+      <p>Список хранится на этом устройстве. Для совпадающих продуктов сохраним уже купленное количество. Порции можно менять отдельно.</p>
     </>}
     <button className="line" onClick={() => show('guides')}>Открыть микрогайды</button>
     <button className="line" onClick={() => show('trial')}>Хочу меню под свою семью</button>
@@ -137,9 +158,11 @@ function GroceryLine({ item, editing, edit, update }: {
   </div>;
 }
 
-export function Supplies({ options, saved, warning, save, open, show }: Props) {
+export function Supplies({ options, saved, warning, save, open, show, previousPlan, rememberPlan }: Props) {
   const [editing, edit]=useState<string|null>(null);
-  const [before, rememberBefore]=useState<Dinner|null>(null);
+  const [localBefore, setLocalBefore]=useState<Dinner|null>(null);
+  const before = rememberPlan ? previousPlan : localBefore;
+  const rememberBefore = rememberPlan ?? setLocalBefore;
   const [failed, setFailed]=useState(false);
   let list: ReturnType<typeof dinnerList> = [];
   try { if (saved) list = dinnerList(saved, options); } catch { /* Show recovery below. */ }
@@ -159,7 +182,7 @@ export function Supplies({ options, saved, warning, save, open, show }: Props) {
       try { dinnerList(next,options); }
       catch { setFailed(true); return; }
     }
-    setFailed(false); rememberBefore(saved); save(next); edit(null); triggerHaptic('selection');
+    setFailed(false); rememberBefore(saved); save({...next,startDate:next.startDate ?? dinnerDate()}); edit(null); triggerHaptic('selection');
   }
   return <section className="supper cart" data-testid="supplies">
     <div className="cart-head"><h1>Мои покупки</h1>
@@ -173,7 +196,7 @@ export function Supplies({ options, saved, warning, save, open, show }: Props) {
         <div className="guest-title">Сколько порций?</div>
         {saved.ids.map((id,i)=>{
           const recipe=options.find(r=>r.id===id)!;
-          const label=i?'Завтра':'Сегодня';
+          const label=dinnerLabel(saved,i);
           return <div className="guest-row" key={id}>
             <button type="button" className="dish" onClick={()=>open(id,portionsAt(saved,i))}
               aria-label={label+' · '+recipe.title+' · открыть рецепт'}>
@@ -198,7 +221,7 @@ export function Supplies({ options, saved, warning, save, open, show }: Props) {
             <strong>{left ? 'Что уже есть?' : 'Всё собрано'}</strong>
             <span>{left ? 'Нажми на количество, чтобы указать вес.' : 'Меняй порции, если планы изменятся.'}</span>
           </>}
-          {fixedCount>0 && <span className="fixed-day">{fixed===0 ? 'Сегодня' : 'Завтра'}{changed && unchanged>=0 ? ' без изменений' : ''} · {fixedCount} {fixedCount===1 ? 'порция' : 'порции'}</span>}
+          {fixedCount>0 && <span className="fixed-day">{dinnerLabel(saved,fixed)}{changed && unchanged>=0 ? ' без изменений' : ''} · {fixedCount} {fixedCount===1 ? 'порция' : 'порции'}</span>}
         </div>
         <div className="balance-header">
         <h2>{left ? (hasStock ? 'Осталось купить' : 'Купить')+' · '+left : 'Всё собрано'}</h2>
