@@ -40,7 +40,7 @@ const DEFAULT_TARIFFS: TariffConfig[] = [
       'Персональный рацион на календарный месяц',
       'Умный автосписок покупок с расчётом на порции',
       'Конструктор замен блюд из каталога',
-      'Восемь микро-гайдов о питании и работе с приложением',
+      'Подсказки по использованию меню',
     ],
   },
 ];
@@ -130,7 +130,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
     try {
       const token = sessionToken || '';
       // 1. Initiate purchase order
-      const initResp = await purchaseSubscription(token, selectedTariff.id);
+      const initResp = await purchaseSubscription(token, selectedTariff.id, isDemo ? 'demo' : 'telegram_stars');
 
       // 2. In demo preview mode only, complete demo payment
       if (isDemo && initResp.order_id) {
@@ -279,7 +279,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               <div className="flex items-start gap-2.5">
                 <span className="text-[var(--kb-primary)] font-bold">✓</span>
                 <span>
-                  <strong>Восемь микро-гайдов</strong> и личные вопросы автору
+                  <strong>Подсказки по меню</strong> и личные вопросы автору
                 </span>
               </div>
             </div>
@@ -295,7 +295,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
           {/* Tariff Selection Card (Single Approved Tariff) */}
           <div className="space-y-3">
             <div className="text-xs font-bold uppercase tracking-wider text-[var(--kb-text-3)]">
-              Утверждённый тариф:
+              Условия доступа
             </div>
             {tariffs.map((tariff) => {
               const isSelected = selectedTariff.id === tariff.id;
@@ -326,7 +326,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                     </h3>
                     <div className="text-right">
                       <span className="font-extrabold text-[var(--kb-text-1)] text-sm sm:text-base">
-                        {tariff.periodLabel}
+                        {paymentsEnabled && !isDemo && tariff.priceStars ? tariff.priceStars + ' ⭐ / 30 дней' : tariff.periodLabel}
                       </span>
                     </div>
                   </div>
@@ -387,7 +387,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               {isLoading ? (
                 <span>Обработка запроса...</span>
               ) : (
-                <span>Оформить доступ · {selectedTariff.price.toLocaleString('ru-RU')} ₽</span>
+                <span>{selectedTariff.id === 'renew_month' ? 'Продлить на 30 дней' : 'Оформить доступ'} · {isDemo ? selectedTariff.price.toLocaleString('ru-RU') + ' ₽ · демо' : selectedTariff.priceStars + ' ⭐'}</span>
               )}
             </button>
           ) : (

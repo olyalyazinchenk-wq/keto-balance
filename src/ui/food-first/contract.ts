@@ -36,7 +36,7 @@ export interface PortionVariantFixture {
   yieldNote: string;
   ingredients: PortionIngredientFixture[];
   nutritionStatus: '[УТОЧНИТЬ]';
-  nutrition?: import('../../core/keto-engine/recipeNutrition').ReviewedRecipeNutrition;
+  nutrition?: import('../../core/keto-engine/recipeNutrition').DisplayNutrition;
 }
 
 export interface RecipeViewModel {

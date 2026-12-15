@@ -9,7 +9,7 @@ export function dinnerOptions(recipes: RecipeViewModel[]) {
   // The caller has already applied access, mode, ingredient and profile rules.
   const priority = ['k28', 'k8', 'k9', 'k12', 'k2'];
   const rank = (id: string) => priority.includes(id) ? priority.indexOf(id) : priority.length;
-  return recipes.filter(r => photoForRecipe(r.id) && r.basePortions && r.basePortions > 0 &&
+  return recipes.filter(r => (photoForRecipe(r.id) || r.portionsVariants[1]?.nutrition?.profile) && r.basePortions && r.basePortions > 0 &&
     (r.slotType !== 'breakfast' || r.id === 'k2') &&
     portionSizes.every(n => r.portionsVariants[n]?.ingredients.length))
     .sort((a,b) => rank(a.id) - rank(b.id) || a.prepMinutes - b.prepMinutes);

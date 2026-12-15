@@ -1,3 +1,4 @@
+import { PortionMacros } from './Macros';
 import { FoodImage } from './FoodImage';
 import './recipe-shopping-food.css';
 import './menu-food.css';
@@ -194,12 +195,12 @@ export function RecipeScreen({
               <FoodImage retryable className="editorial-detail-photo" src={editorialPhoto} alt={`Фотоиллюстрация блюда «${recipe.title}»`} width="640" height="440" decoding="async" />
               {<figcaption className="text-xs text-[var(--kb-text-3)] mt-1">Иллюстрация создана по рецепту</figcaption>}
             </figure>
-          : <p className="editorial-detail-no-photo">Изображение этого рецепта недоступно</p>}
+          : <p className="editorial-detail-no-photo">{recipe.sourceStatus === 'candidate' ? 'Пробный рецепт · готовка и выход ещё не проверены' : 'Изображение этого рецепта недоступно'}</p>}
         <div className="food-grid items-start">
           <div className="col-span-3 md:col-span-5 space-y-3 sm:space-y-4 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <div className="kb-eyebrow text-[var(--kb-text-4)]">Рецепт</div>
-              {(recipe.sourceStatus === 'review' || (recipe as any).editorial_status === 'review') && (
+              {(recipe.sourceStatus === 'review' || (recipe as any).editorial_status === 'review' || recipe.sourceStatus === 'candidate') && (
                 <span
                   className="fm-review-badge"
                   data-testid={`review-badge-${recipe.id}`}
@@ -230,12 +231,7 @@ export function RecipeScreen({
                 </strong>
               </span>
               <span className="text-[var(--kb-border)]" aria-hidden="true">|</span>
-              <span
-                className="text-[var(--kb-text-3)]"
-                title={variant.nutrition?.status === 'reviewed' ? 'Расчёт по подтверждённому составу' : 'Пищевая ценность пока не подтверждена'}
-              >
-                {variant.nutrition?.status === 'reviewed' ? 'КБЖУ по подтверждённому составу' : 'КБЖУ уточняется автором'}
-              </span>
+              <PortionMacros recipe={recipe} />
             </div>
 
             {/* Акцентный Start + масштаб порций */}

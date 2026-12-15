@@ -104,7 +104,7 @@ PRODUCTS = {
     "sub_month": {
         "id": "sub_month",
         "title": "👑 Подписка Кето Баланс Premium (1 месяц)",
-        "description": "Рацион на календарный месяц, допущенные рецепты, замены, покупки и восемь учебных материалов. Дневник готовится отдельно.",
+        "description": "Меню на месяц, рецепты, замены и список покупок. Продление по вашему выбору.",
         "price": 990,
         "stars": 1000,
         "period": "month",
@@ -146,6 +146,9 @@ PRODUCT_STARS: dict[str, int] = {
 
 def get_product_stars(product_id: str | None) -> int | None:
     """Возвращает сумму в Telegram Stars из единого каталога или None для неизвестного продукта."""
+    if product_id == "renew_month":
+        from bot.renewal import renewal_stars
+        return renewal_stars()
     if not product_id or product_id not in ALL_PRODUCTS:
         return None
     return int(ALL_PRODUCTS[product_id]["stars"])

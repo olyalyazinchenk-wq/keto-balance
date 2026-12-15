@@ -117,6 +117,9 @@ jobs:
       - name: Test changed dinner plans against the built release catalog
         run: npx playwright test --config=playwright.supper.config.ts --reporter=line --output=test-results-supper
 
+      - name: Test isolated monthly draft, nutrition and meal replacements
+        run: npx playwright test --config=playwright.month.config.ts --reporter=line --output=output/month-results
+
       - name: Save mobile progress preview
         if: success()
         uses: actions/upload-artifact@v4

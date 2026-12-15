@@ -491,6 +491,13 @@ def create_app(
 
     # --- SUBSCRIPTION & MONETIZATION API ---
 
+    from bot.renewal import RENEWAL_ID, eligible as renewal_eligible, renewal_product, renewal_stars
+
+    def offer_renewal(uid, demo=False):
+        return (not active_settings.is_pilot_invitee(uid)
+                and uid not in (active_settings.owner_allowlist or ())
+                and renewal_eligible(active_db, uid, demo=demo))
+
     @app.get("/api/subscription", response_model=SubscriptionReadV1)
     def get_user_subscription_endpoint(
         authorization: Optional[str] = Header(None),
@@ -546,7 +553,10 @@ def create_app(
                 if status == "active" and tier not in (None, "free"):
                     is_premium = True
 
-        available_catalog = PRODUCTS
+        renewing = offer_renewal(target_uid) or (active_settings.app_stage == 'test' and offer_renewal(target_uid, demo=True))
+        if renewing and not renewal_stars():
+            payments_enabled = False
+        available_catalog = {RENEWAL_ID: renewal_product()} if renewing else PRODUCTS
         available_products = [serialize_product(p) for p in available_catalog.values()]
 
         return SubscriptionReadV1(
@@ -572,6 +582,15 @@ def create_app(
             if (active_settings.is_production or active_settings.app_stage in ("production", "staging"))
             else ALL_PRODUCTS
         )
+        synthetic = (active_settings.app_stage == 'test' and payload.provider == 'demo')
+        if payload.product_id == RENEWAL_ID:
+            if not offer_renewal(target_uid, demo=synthetic):
+                raise HTTPException(status_code=403, detail="Renewal requires a paid monthly subscription")
+            if not synthetic and (not renewal_stars() or payload.provider != 'telegram_stars'):
+                raise HTTPException(status_code=503, detail="Renewal pricing unavailable")
+            available_catalog = {RENEWAL_ID: renewal_product()}
+        elif payload.product_id == 'sub_month' and offer_renewal(target_uid, demo=synthetic):
+            raise HTTPException(status_code=409, detail="Refresh subscription terms before renewing")
         if payload.product_id not in available_catalog:
             raise HTTPException(status_code=400, detail=f"Unknown product '{payload.product_id}'")
 
@@ -586,7 +605,7 @@ def create_app(
             user_id=target_uid,
             product_id=payload.product_id,
             amount_rub=float(prod["price"]),
-            provider=payload.provider or "demo",
+            provider='demo' if is_demo_req else 'telegram_stars',
         )
         demo_mode = (
             (payload.provider == "demo" or not payload.provider)
@@ -649,6 +668,8 @@ def create_app(
         )
         available_products = [serialize_product(p) for p in available_catalog.values()]
 
+        if active_settings.app_stage == 'test' and offer_renewal(target_uid, demo=True):
+            available_products = [serialize_product(renewal_product())]
         is_prem = False
         if sub and sub.get("status") == "active":
             exp_raw = sub.get("expires_at")

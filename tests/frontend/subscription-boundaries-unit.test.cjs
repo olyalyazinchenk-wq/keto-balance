@@ -87,7 +87,7 @@ test('PaywallModal Component: Uses server-provided availableProducts as single s
   );
 
   assert.ok(htmlDynamic.includes('Кето Баланс Пилот'), 'Must render server title');
-  assert.ok(htmlDynamic.includes('590 ₽ / 30 дней'), 'Must render server price_rub in period label');
-  assert.ok(htmlDynamic.includes('Оформить доступ · 590 ₽'), 'Must render server price_rub in CTA');
+  assert.ok(htmlDynamic.includes('299 ⭐ / 30 дней'), 'Must render server price_stars in period label');
+  assert.ok(htmlDynamic.includes('Оформить доступ · 299 ⭐'), 'Must render server price_stars in CTA');
   assert.ok(!htmlDynamic.includes('990 ₽'), 'Must not fall back to hardcoded 990 ₽ when server tariff is provided');
 });

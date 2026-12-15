@@ -257,7 +257,11 @@ class CatalogService:
             data = self.get_catalog_data(is_owner=is_owner)
         released_ids = set(data.get("released_ids", []))
         recipes = data.get("recipes", [])
-        return [r for r in recipes if r.get("id") in released_ids]
+        review_ids = set(data.get("owner_review_ids", []))
+        return [r for r in recipes if r.get("id") in released_ids and (
+            is_owner or (r.get("id") not in review_ids and
+                         r.get("editorial_status", "approved") in ("approved", "published", "released"))
+        )]
 
     def get_recipe_by_id(self, recipe_id: str, catalog_id: Optional[str] = None, is_owner: bool = False) -> Optional[Dict[str, Any]]:
         if catalog_id is not None:
@@ -372,23 +376,18 @@ def is_shopping_consistent_with_menu(
         admitted_recipes = catalog_service.get_released_recipes(catalog_id=cat_id, is_owner=is_owner)
     except TypeError:
         admitted_recipes = catalog_service.get_released_recipes()
-    admitted_ids = {r.get("id") for r in admitted_recipes if r.get("id")}
-    for rid in set(menu_recipes_sequence):
-        if rid not in admitted_ids:
-            return False
+    # Index the already access-filtered snapshot once per request. Never share
+    # an owner's draft with another request or reload one archive per slot.
+    admitted = {r["id"]: r for r in admitted_recipes if r.get("id")}
+    if len(admitted) != len(admitted_recipes):
+        return False
 
     multiplier = max(1, shopping_batches)
     expected_groups: dict[str, dict[str, Any]] = {}
     menu_titles: set[str] = set()
 
     for rid in menu_recipes_sequence:
-        try:
-            r = catalog_service.get_recipe_by_id(rid, catalog_id=cat_id, is_owner=is_owner)
-        except TypeError:
-            try:
-                r = catalog_service.get_recipe_by_id(rid, catalog_id=cat_id)
-            except TypeError:
-                r = catalog_service.get_recipe_by_id(rid)
+        r = admitted.get(rid)
         if not r:
             return False
         title = r.get("title")

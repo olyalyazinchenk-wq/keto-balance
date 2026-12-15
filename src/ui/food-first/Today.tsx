@@ -1,3 +1,5 @@
+import type { RecipeViewModel } from './contract';
+import { DayMacros } from './Macros';
 import { FoodImage } from './FoodImage';
 import type { FoodCard } from './model';
 import { ArrowRight, Clock, Check, BookOpen, Settings, Sparkles, Calendar, ShoppingBag } from './Icons';
@@ -8,6 +10,7 @@ import './learning-navigation.css';
 
 export interface FoodTodayProps {
   dinnerTitle?: string;
+  dayDishes?: (RecipeViewModel | null)[];
   dinnerPhoto?: string | null;
   dinnerMinutes?: number;
   single?: boolean;
@@ -44,7 +47,7 @@ function FoodPhoto({ card }: { card: FoodCard }) {
 }
 
 export function FoodToday({
-  dateLabel, shoppingSummary, dinnerTitle, dinnerPhoto, dinnerMinutes, single, resume, onProgress, onOpenDinner, onTrial,
+  dateLabel, dayDishes, shoppingSummary, dinnerTitle, dinnerPhoto, dinnerMinutes, single, resume, onProgress, onOpenDinner, onTrial,
   onOpenLearning,
   onOpenCompass,
   onOpenCatalog,
@@ -111,6 +114,8 @@ export function FoodToday({
         </div>}
       </section>
       <div className="editorial-tools">
+        {hasMenu && dayDishes?.length && dayDishes.every(r => r?.portionsVariants[1]?.nutrition?.profile) ?
+          <><strong>{dateLabel}</strong><DayMacros recipes={dayDishes} /></> : null}
         <button type="button" data-testid="home-hero-cta" onClick={onChooseMenu}><Calendar aria-hidden="true" /> {hasMenu ? 'Продолжить мой план' : 'Составить меню на месяц'}</button>
         <button type="button" onClick={() => onNavigate?.('shopping')}><ShoppingBag aria-hidden="true" /> Список покупок</button>
       </div>

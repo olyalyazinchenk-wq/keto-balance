@@ -503,7 +503,10 @@ export function FoodFirstApp({
   }, [catalog.recipes, effectiveCatalogIds, canonProfile, profile.settings, recipesById]);
 
   const options = useMemo(() => dinnerOptions(editorialRecipes), [editorialRecipes]);
-  const key = userId ? 'kb:dinner:v1:' + userId : null;
+  // Trying a private draft must never overwrite the family's existing basket.
+  const draftScope = catalog.recipes.some(r => r.editorial_status === 'candidate')
+    ? ':draft:' + catalog.catalog_id : '';
+  const key = userId ? 'kb:dinner:v1:' + userId + draftScope : null;
   const [stored, setStored] = useState(() => readDinner(key, options));
   useEffect(() => { setStored(readDinner(key, options)); }, [key]);
   const saved = stored.key === key ? restoreDinner(stored.plan, options) : null;
@@ -571,6 +574,7 @@ export function FoodFirstApp({
         <div hidden={currentScreen !== 'today'}>
         <FoodToday
           shoppingSummary={shoppingSummary}
+          dayDishes={resolvedSlots.map(s => s.recipe)}
           dinnerTitle={hero?.title}
           dinnerMinutes={hero?.prepMinutes}
           dinnerPhoto={hero && photoForRecipe(hero.id)}
@@ -777,7 +781,7 @@ export function FoodFirstApp({
             <p className="ff-kicker">Аккаунт и доступ</p>
             <h2>{isPremium ? 'Подписка активна' : 'Базовый доступ'}</h2>
             {isPremium && localSubscription?.expires_at && <p>Действует до {new Date(localSubscription.expires_at).toLocaleDateString('ru-RU')}</p>}
-            <button type="button" className="ff-action" data-testid="more-open-paywall-btn" onClick={handleOpenPaywall}>Условия доступа и подписка</button>
+            <button type="button" className="ff-action" data-testid="more-open-paywall-btn" onClick={handleOpenPaywall}>{localSubscription?.available_products?.some(p => p.id === 'renew_month') ? 'Продлить на 30 дней' : 'Условия доступа и подписка'}</button>
           </section>
                     <KetoRules />
           <PrivacyInfo />
