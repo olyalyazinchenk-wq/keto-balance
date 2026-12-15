@@ -2,6 +2,7 @@ import {test, expect, passNewUserStartGate} from './pilot.fixture';
 test.skip(process.env.KETO_MONTH_REVIEW_TEST !== '1', 'Separate owner review fixture only');
 test('Month, macros, days 8–11, portions and swaps in a synthetic owner session', async ({createSession}) => {
   const {page} = await createSession({id:9515,first_name:'Test'}, {viewport:{width:360,height:800}});
+  await page.addInitScript(() => localStorage.setItem('kb:dinner:v1:9515', JSON.stringify({ids:['k28','k8'],portions:2,have:[]})));
   await page.goto('/');
   await passNewUserStartGate(page);
   await expect(page.getByTestId('settings-days-month')).toContainText('Январь');
@@ -56,4 +57,11 @@ test('Month, macros, days 8–11, portions and swaps in a synthetic owner sessio
   await page.getByTestId('menu-week-tab-1').click();
   await page.getByTestId('menu-day-tab-10').click();
   await expect(page.getByTestId('menu-slot-breakfast')).toContainText(nextTitle);
+  await page.getByTestId('bottom-nav-today').click();
+  await page.getByRole('button',{name:'Выбрать ужины',exact:true}).click();
+  await expect(page.getByTestId('supper').getByTestId('portion-macros')).toHaveCount(2);
+  await page.getByRole('button',{name:'Открыть список покупок',exact:true}).click();
+  await expect(page.getByTestId('supplies')).toBeVisible();
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('kb:dinner:v1:9515')!).ids)).toEqual(['k28','k8']);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('kb:dinner:v1:9515:draft:released-catalog-202701-review1')!).ids)).toHaveLength(2);
 });

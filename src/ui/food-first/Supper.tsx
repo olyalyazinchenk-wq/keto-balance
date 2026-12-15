@@ -48,7 +48,7 @@ export function Supper({ options, saved, save, open, show, warning, settings }: 
       {quick && <p>Быстрый подбор до 15 минут. При замене видны все варианты.</p>}
       {picked.map((r,i) => <article key={r.id} className="meal">
         <button className="meal-open" onClick={() => open(r.id,perDish(i))}>
-          <FoodImage src={photoForRecipe(r.id)!} alt="" width="108" height="104"/>
+          {photoForRecipe(r.id) && <FoodImage src={photoForRecipe(r.id)!} alt="" width="108" height="104"/>}
           <span><small>{i ? 'Завтра' : 'Сегодня'} · {r.prepMinutes} мин</small><strong>{r.title}</strong>{r.portionsVariants[1]?.nutrition?.profile && <PortionMacros recipe={r} />}
           <span>{r.portionsVariants[perDish(i)].ingredients[0].name} · {r.portionsVariants[perDish(i)].ingredients[0].amountLabel}</span></span>
         </button>
@@ -65,7 +65,7 @@ export function Supper({ options, saved, save, open, show, warning, settings }: 
         {!available.length && <p role="status">Других блюд по запросу нет. Попробуй другой продукт.</p>}
         {available.map(r => <button className="meal-open" key={r.id} onClick={() => {
           const next=ids.slice(); next[slot]=r.id; select(next); replace(null);
-        }}><FoodImage src={photoForRecipe(r.id)!} alt="" width="64" height="64"/><span>{r.title} · {r.prepMinutes} мин</span></button>)}
+        }}>{photoForRecipe(r.id) && <FoodImage src={photoForRecipe(r.id)!} alt="" width="64" height="64"/>}<span>{r.title} · {r.prepMinutes} мин{r.portionsVariants[1]?.nutrition?.profile && <PortionMacros recipe={r} />}</span></button>)}
       </div>}
       <button className="clay" onClick={() => {
         const same=saved && saved.ids.join()===ids.join();
@@ -177,7 +177,7 @@ export function Supplies({ options, saved, warning, save, open, show }: Props) {
           return <div className="guest-row" key={id}>
             <button type="button" className="dish" onClick={()=>open(id,portionsAt(saved,i))}
               aria-label={label+' · '+recipe.title+' · открыть рецепт'}>
-              <FoodImage src={photoForRecipe(id)!} alt="" width="44" height="48"/>
+              {photoForRecipe(id) && <FoodImage src={photoForRecipe(id)!} alt="" width="44" height="48"/>}
               <span><small>{label}</small>{recipe.title}</span>
             </button>
             <PortionChoices index={i} label={label} value={portionsAt(saved,i)}

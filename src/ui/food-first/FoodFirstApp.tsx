@@ -503,7 +503,10 @@ export function FoodFirstApp({
   }, [catalog.recipes, effectiveCatalogIds, canonProfile, profile.settings, recipesById]);
 
   const options = useMemo(() => dinnerOptions(editorialRecipes), [editorialRecipes]);
-  const key = userId ? 'kb:dinner:v1:' + userId : null;
+  // Trying a private draft must never overwrite the family's existing basket.
+  const draftScope = catalog.recipes.some(r => r.editorial_status === 'candidate')
+    ? ':draft:' + catalog.catalog_id : '';
+  const key = userId ? 'kb:dinner:v1:' + userId + draftScope : null;
   const [stored, setStored] = useState(() => readDinner(key, options));
   useEffect(() => { setStored(readDinner(key, options)); }, [key]);
   const saved = stored.key === key ? restoreDinner(stored.plan, options) : null;
