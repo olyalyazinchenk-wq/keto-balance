@@ -289,7 +289,7 @@ export function MenuScreen({
                     <>
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3>{recipe.title}</h3>
-                        {(recipe.sourceStatus === 'review' || recipe.editorial_status === 'review') && (
+                        {(recipe.sourceStatus === 'review' || recipe.editorial_status === 'review' || recipe.sourceStatus === 'candidate') && (
                           <span
                             className="fm-review-badge"
                             data-testid={`review-badge-${recipe.id}`}

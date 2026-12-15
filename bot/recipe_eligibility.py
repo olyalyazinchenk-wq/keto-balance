@@ -356,7 +356,9 @@ def is_menu_compatible_with_profile(
         admitted_recipes = catalog_service.get_released_recipes(catalog_id=cat_id, is_owner=is_owner)
     except TypeError:
         admitted_recipes = catalog_service.get_released_recipes()
-    admitted_ids = {r.get("id") for r in admitted_recipes if r.get("id")}
+    admitted = {r["id"]: r for r in admitted_recipes if r.get("id")}
+    if len(admitted) != len(admitted_recipes):
+        return False, "Каталог содержит неоднозначные идентификаторы блюд."
 
     for day in days:
         daily_carbs = 0.0
@@ -375,13 +377,7 @@ def is_menu_compatible_with_profile(
         for slot_key, r_id in slots.items():
             if not r_id:
                 continue
-            if r_id not in admitted_ids:
-                return False, f"Menu contains unreleased or unknown recipe ID: '{r_id}'"
-
-            try:
-                recipe = catalog_service.get_recipe_by_id(r_id, catalog_id=cat_id, is_owner=is_owner)
-            except TypeError:
-                recipe = catalog_service.get_recipe_by_id(r_id)
+            recipe = admitted.get(r_id)
             if not recipe:
                 return False, f"Menu contains unreleased or unknown recipe ID: '{r_id}'"
 

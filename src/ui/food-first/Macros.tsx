@@ -22,6 +22,6 @@ export function DayMacros({ recipes }: { recipes: readonly (RecipeViewModel | nu
   return <div className="kb-day" data-testid="daily-net-carbs" aria-live="polite">
     <strong>На человека за день{total.draft && ' · пробный расчёт'}</strong>
     <span>{figures(total.profile)}</span>
-    <small>По одной порции каждого блюда. У — все углеводы, чистые указаны отдельно.</small>
+    <small>{recipes.length === 2 ? 'В сумме только завтрак и ужин по одной порции. Это не индивидуальная норма.' : 'По одной порции каждого блюда.'} У — все углеводы, чистые указаны отдельно.</small>
   </div>;
 }

@@ -392,6 +392,11 @@ async def tariffs_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"💰 Стоимость: <b>{sub['price']} ₽ / мес</b>\n\n"
         "ℹ️ <i>Подписка даёт полный доступ к планированию рационов, рецептам и автоспискам покупок в Mini App.</i>"
     )
+    from bot.renewal import renewal_stars
+    if os.getenv('PAYMENTS_ENABLED') == '1' and renewal_stars():
+        text = (f"Первый месяц · {sub['stars']} ⭐. Продление на 30 дней · {renewal_stars()} ⭐. "
+                "Оставшиеся дни сохраняются. Автоматического списания нет. "
+                "Откройте приложение → Ещё, чтобы посмотреть свой срок и условия.")
     kb = InlineKeyboardMarkup([
         [webapp_button("📱 Открыть приложение")],
         [InlineKeyboardButton("« В главное меню", callback_data="to_main")],
@@ -412,6 +417,10 @@ async def paysupport_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         'Сумма в Telegram Stars будет согласована перед запуском. '
         'Вопросы об оплате и возврате: /ask.'
     )
+    if os.getenv('PAYMENTS_ENABLED') == '1':
+        text = ('Оплата в Telegram Stars. Продление вручную на 30 дней. '
+                'Посмотреть срок и сумму можно в приложении в разделе «Ещё». '
+                'Вопросы об оплате и возврате — /ask.')
     keyboard = InlineKeyboardMarkup([[webapp_button('Открыть приложение')],
         [InlineKeyboardButton('Личный вопрос Ольге', callback_data='ask_menu')]])
     if update.callback_query:

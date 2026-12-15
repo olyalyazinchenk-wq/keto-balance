@@ -4,6 +4,7 @@ test('Month, macros, days 8–11, portions and swaps in a synthetic owner sessio
   const {page} = await createSession({id:9515,first_name:'Test'}, {viewport:{width:360,height:800}});
   await page.goto('/');
   await passNewUserStartGate(page);
+  await expect(page.getByTestId('settings-days-month')).toContainText('Январь');
   await page.getByTestId('settings-days-month').click();
   await page.getByTestId('settings-meals-3').click();
   await page.getByTestId('submit-settings-btn').click();
@@ -25,8 +26,16 @@ test('Month, macros, days 8–11, portions and swaps in a synthetic owner sessio
   await page.getByPlaceholder('Блюдо или продукт').fill('миндал');
   const choice = page.locator('.fm-candidate').filter({hasText:/Миндальная фокачча|Миндальный киш|Миндальные корзиночки/}).filter({has:page.locator('button:enabled')}).first();
   const nextTitle = await choice.locator('strong').innerText();
+  const nextId = nextTitle.startsWith('Миндальная фокачча') ? 'kbm03' : nextTitle.startsWith('Миндальный киш') ? 'kbm06' : 'kbm01';
+  const saved = page.waitForResponse(response => {
+    if (!response.url().endsWith('/api/user') || response.request().method() !== 'PUT') return false;
+    const body = response.request().postDataJSON();
+    return body.state?.menu?.days?.[10]?.slots?.breakfast === nextId;
+  }, {timeout:12000});
   await choice.getByRole('button',{name:'Поставить в план'}).click();
   await expect(page.getByTestId('menu-slot-breakfast')).toContainText(nextTitle);
+  const response = await saved;
+  expect(response.status()).toBe(200);
   await page.getByTestId('open-recipe-btn-breakfast').click();
   const portion = page.getByTestId('food-recipe-screen').getByTestId('portion-macros');
   const before = await portion.innerText();

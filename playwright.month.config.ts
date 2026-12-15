@@ -7,7 +7,7 @@ export default defineConfig({
   timeout: 45000, expect: { timeout: 6000 },
   use: { baseURL, headless: true, trace: 'off' },
   webServer: {
-    command: 'node scripts/month-preview.cjs && python scripts/pilot_test_server.py --month-review --port 18536 --dist output/month/app --catalog output/month/review.json',
+    command: 'node scripts/month-preview.cjs && python scripts/pilot_test_server.py --month-review --port 18536 --dist output/month/owner/app --catalog dist/released-catalog.json',
     url: baseURL + '/api/health', reuseExistingServer: false,
   },
 });

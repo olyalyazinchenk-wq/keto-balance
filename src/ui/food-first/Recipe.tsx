@@ -200,7 +200,7 @@ export function RecipeScreen({
           <div className="col-span-3 md:col-span-5 space-y-3 sm:space-y-4 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <div className="kb-eyebrow text-[var(--kb-text-4)]">Рецепт</div>
-              {(recipe.sourceStatus === 'review' || recipe.sourceStatus === 'candidate' || (recipe as any).editorial_status === 'review') && (
+              {(recipe.sourceStatus === 'review' || (recipe as any).editorial_status === 'review' || recipe.sourceStatus === 'candidate') && (
                 <span
                   className="fm-review-badge"
                   data-testid={`review-badge-${recipe.id}`}

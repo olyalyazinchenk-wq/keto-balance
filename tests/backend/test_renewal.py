@@ -81,3 +81,29 @@ class RenewalTests(unittest.TestCase):
                 self.assertEqual(renewal_stars(),123 if value=="123" else None)
                 self.assertFalse(asyncio.run(remind_once(bot,self.db,clock=lambda:datetime(2026,12,31,10,tzinfo=MOSCOW))))
         bot.send_message.assert_not_called()
+
+
+    def test_early_extension_and_excluded_accounts_never_get_old_notice(self):
+        bot = AsyncMock()
+        fixed = datetime.now(timezone.utc).astimezone(MOSCOW).replace(hour=11,minute=0)
+        def tick(excluded=()):
+            return asyncio.run(remind_once(bot, self.db, excluded=excluded, clock=lambda:fixed))
+        complete_order(self.db, create_order(self.db,121,"sub_month",990,"telegram_stars"))
+        save_user_subscription(self.db,121,tier="sub_month", status="active",
+                               expires_at=(fixed+timedelta(days=1)).isoformat())
+        with patch.dict(os.environ, KETO_RENEWAL_REMINDERS="1", KETO_RENEWAL_STARS="123",
+                        PAYMENTS_ENABLED="1", PAYMENT_MODE="enabled"):
+            self.assertFalse(tick({121}))
+            complete_order(self.db,create_order(self.db,121,"renew_month",500,"telegram_stars"))
+            self.assertFalse(tick())
+        bot.send_message.assert_not_called()
+
+    def test_missing_price_cannot_issue_a_real_invoice(self):
+        complete_order(self.db, create_order(self.db,121,"sub_month",990,"telegram_stars"))
+        with patch.dict(os.environ,PAYMENTS_ENABLED="1",PAYMENT_MODE="enabled"):
+            self.assertFalse(self.client.get("/api/subscription", headers=self.headers).json()["payments_enabled"])
+            with patch("bot.server.create_star_invoice_link") as invoice:
+                r = self.client.post("/api/subscription/purchase",headers=self.headers,
+                                     json=dict(product_id="renew_month",provider="telegram_stars"))
+                self.assertEqual(r.status_code,503)
+                invoice.assert_not_called()

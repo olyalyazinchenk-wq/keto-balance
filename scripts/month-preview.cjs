@@ -56,12 +56,12 @@ if(require.main===module){
   const recipes=monthRecipes();
   const ids=recipes.map(r=>r.id);
   fs.mkdirSync('output/month',{recursive:true});
-  fs.writeFileSync('output/month/review.json',JSON.stringify({catalog_id:'month-review-20261215', catalog_month:'2026-12',
+  fs.writeFileSync('output/month/review.json',JSON.stringify({catalog_id:'released-catalog-202701-review1', catalog_month:'2027-01',
     editorial_status:'draft_for_owner_review',test_only:true,released_ids:ids,owner_review_ids:ids,public_released_ids:[],recipes}));
   if (fs.existsSync('dist/index.html')) {
-    fs.cpSync('dist','output/month/app',{recursive:true,filter:file=>!file.endsWith('.json')});
-    fs.mkdirSync('output/month/catalogs/archive',{recursive:true});
-    fs.copyFileSync('output/month/review.json','output/month/catalogs/archive/month-review-20261215.json');
+    fs.cpSync('dist','output/month/owner/app',{recursive:true,filter:file=>!file.endsWith('.json') || file.endsWith('released-catalog.json') || file.endsWith('release.json')});
+    fs.mkdirSync('output/month/owner/catalogs/archive',{recursive:true});
+    fs.copyFileSync('output/month/review.json','output/month/owner/catalogs/archive/released-catalog-202701-review1.json');
   }
   for (const cat of ['breakfast','lunch','dinner']) {
     const group=recipes.filter(r=>r.cat===cat);
