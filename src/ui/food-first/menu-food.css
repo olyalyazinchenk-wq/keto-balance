@@ -119,6 +119,9 @@
 .kb-day {display:grid;gap:5px;margin:10px 0 16px;padding:14px 16px;border:1px solid var(--kb-border);border-radius:18px;background:var(--kb-surface);color:var(--kb-text-1)}
 .kb-day span {font-size:16px;font-weight:650}
 .kb-day small {font-size:13px;color:var(--kb-text-2)}
-.editorial-recipe-row:not(:has(img)){grid-template-columns:minmax(0,1fr) auto}
+@media(max-height:480px) {
+  .ff-proof .editorial-compass .editorial-recipe-row:has(.kb-portion){padding-block:6px;gap:8px}
+  .ff-proof .editorial-compass .kb-portion{font-size:13px;line-height:1.25}
+}
 .kb-filter {display:grid;gap:5px;font-size:14px;margin:8px 0}
 .kb-filter input {width:100%;font-size:16px;color:inherit;background:transparent;padding:10px;border:1px solid var(--kb-border);border-radius:12px}

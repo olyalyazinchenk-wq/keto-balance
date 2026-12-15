@@ -21,7 +21,7 @@ function RecipeRows({ recipes, onOpenRecipe }: RecipePickerProps) {
           <span>
             <small>{recipe.slotLabel} · {recipe.prepMinutes} мин</small>
             <strong>{recipe.title}</strong>
-            <PortionMacros recipe={recipe} />
+            {recipe.portionsVariants[1]?.nutrition?.profile && <PortionMacros recipe={recipe} />}
           </span>
           <ArrowRight aria-hidden="true" />
         </button>
