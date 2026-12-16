@@ -1,5 +1,27 @@
 # Журнал передачи работы
 
+## 16.12.2026 · 19:17 МСК · пробная кухня и быстрый подбор
+
+Codex Windows · [PR № 65](https://github.com/olyalyazinchenk-wq/keto-balance/pull/65) · feat/garnet-kitchen-20261216 от 7302bd4. На существующей ВМ в закрытом staging переход c2559ae / 56347efb9dceb127 → e7cb24b / b3cf7aedf988a0d5 → 2b4ab724901c9be275078ffe8f8bc28a5cc5aefb / 1eef380cc9ea42a0. [Проверки ветки](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49842956783) и [PR](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49842970104) успешны. Проверены повторные входы в Telegram Web, покупки, фильтр времени и «Ещё → Пробная кухня». Внутри 5 быстрых и 4 исправленных варианта только для владельца. Основной каталог прежний. [Проверки, ограничения и возврат](evidence/reports/KITCHEN_20261216.md). Далее нужна пробная готовка, проверка физических устройств, документов и журналов после 17.12 19:18 МСК. Автоматический контроль не назначен.
+
+## 16.12.2026 · 14:34 МСК · сверка фильтров и подготовка релиза
+
+Codex Windows, [PR № 65](https://github.com/olyalyazinchenk-wq/keto-balance/pull/65), feat/garnet-kitchen-20261216 от 97e713d. Существующий закрытый staging обновлён с cce8167 / 6d1a0bb8a30ea0bd до c2559aeeddd3a8be04c27e746e05b2e5d3dc4c07 / 56347efb9dceb127. Каталог 7e7520e3111d8efe. [Проверки ветки](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49785656372) и [PR](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49785666933) успешны. В Telegram Web два входа, доступ к прежнему меню, покупкам и пошаговой готовке. Адрес и бот не меняли, платежи выключены. [План и критерии](plans/RELEASE_GARNET_20261216.md) · [Результаты и актуальный откат](evidence/reports/FILTERS_20261216.md). Не запускать приглашения и платный доступ. Следующие этапы — проверка содержания, физические телефоны, документы, оценка журналов после 17.12 14:35 МСК. Автоматический контроль не назначен.
+
+## 16.12.2026 · 14:04 МСК · обновление тёмной темы
+
+Codex Windows, ветка feat/garnet-kitchen-20261216 от 4f34676, [PR № 65](https://github.com/olyalyazinchenk-wq/keto-balance/pull/65). В закрытом staging заменён только контейнер приложения. Было 01bffd8 / a577de1f1253e0ed, стало cce81672cda3bfa60c994168181af99e2f950c86 / 6d1a0bb8a30ea0bd. Проверки [ветки](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49780874957) и [PR](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49780881569) прошли. HTTPS и хеши ресурсов совпали. Два запуска в Telegram Web через штатную кнопку, меню, рецепт, готовка, прежние два ужина и покупки, повторно 4 урока и 10 микрогайдов. Телефон, сутки наблюдения после 17.12 14:05 МСК и редакторская приёмка открыты. [Проверки и актуальный откат](evidence/reports/GARNET_DARK_20261216.md).
+
+## 16.12.2026 · 09:55 МСК · Гранатовый вечер в закрытом Telegram
+
+Codex Windows, [PR № 65](https://github.com/olyalyazinchenk-wq/keto-balance/pull/65), feat/garnet-kitchen-20261216 от 1aa8ac5 поверх № 63. В 09:52 МСК на существующей ВМ обновили только Mini App в staging для владельца. Было ec0453b / 1d64fc28f1db753a, стало 01bffd8f4bb27ec24650b0369af9f129fb75a7d8 / a577de1f1253e0ed. Каталог 7e7520e3111d8efe. Бот прежний. [Ветка](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49738121925) и [PR](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49738131608) прошли проверки. Зашифрованные копии проверены восстановлением. В Telegram Web два запуска через штатную кнопку, «Ещё» → «Гранатовый вечер» включён, рецепт, шаги и сохранённые покупки открылись. Телефоны, личная приёмка, фотографии, редакторские расхождения и сутки наблюдения остаются открытыми. [Проверки и возврат прежнего приложения](evidence/reports/GARNET_20261216.md).
+
+## 16.12.2026 · Гранатовый вечер, проверка перед установкой
+
+[Черновик № 65](https://github.com/olyalyazinchenk-wq/keto-balance/pull/65) поверх № 63, ветка feat/garnet-kitchen-20261216. Исходники d9b40b838c9bb10ebf2f7090dd914f323dec97bc прошли [три группы проверок](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49673062831). Новый вид включается в «Ещё». В локальном Chromium с тестовым профилем проверены два ужина, остаток 500/800/300 г, замена и отмена, переход даты, разделение списков двух пользователей, переход к рецепту и таймер. Демофайл с тремя блюдами не устанавливать на сервер.
+
+Прямая сверка /api/version 16 декабря показала staging, ec0453b9a1e7c82afefdd3dde3c1429f5f51c010, build 1d64fc28f1db753a, каталог 7e7520e3111d8efe. Это один ответ сервера, непрерывная стабильность за сутки не подтверждена. Установки № 65 не было. Следующий шаг после доступа к ВМ — сверить версию и копии, проверить восстановление, подготовить обратимое обновление закрытого контура с сохранением данных и одного бота. Проверить покупки в Telegram и на телефонах. Оплаты и рассылки не включать.
+
 ## 15.12.2026 · Закрытая установка января
 
 По подтверждению Ольги в 03:58 МСК на существующей ВМ установлены Mini App и один бот из ec0453b9a1e7c82afefdd3dde3c1429f5f51c010, build 1d64fc28f1db753a. [PR #63](https://github.com/olyalyazinchenk-wq/keto-balance/pull/63) остаётся черновиком. [Ветка](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49432366003) и [PR](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49432374447) прошли все проверки. Изменения документации после установки не переключают сервер.

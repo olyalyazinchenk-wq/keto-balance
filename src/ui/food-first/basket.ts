@@ -54,3 +54,24 @@ export function resizeDinner(plan: Dinner, index: number, size: number): Dinner 
   const counts=plan.ids.map((_,i) => i===index ? size : portionsAt(plan,i));
   return {...plan,portions:counts[0],counts};
 }
+
+// Rebuild from the confirmed list, so an unrelated, previously hidden key cannot
+// reappear. Keys include the base unit or the exact wording for a text measure.
+export function replanDinner(saved: Dinner | null, draft: Dinner, options: RecipeViewModel[]) {
+  const next: Dinner = {...draft, have: [], stock: {}};
+  const keys = new Set(basket(next, options).map(row => row.id));
+  const removed: string[] = [];
+  if (saved) {
+    for (const row of basket(saved, options)) {
+      if (!row.stock && !row.done) continue;
+      if (!keys.has(row.id)) {
+        removed.push(row.name + ' · ' + (row.unit ? displayAmount(row.stock, row.unit) : row.note));
+      } else if (row.unit) {
+        next.stock![row.id] = row.stock;
+      } else {
+        next.have.push(row.id);
+      }
+    }
+  }
+  return {next, removed};
+}

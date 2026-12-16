@@ -65,3 +65,78 @@ test('Month, macros, days 8–11, portions and swaps in a synthetic owner sessio
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('kb:dinner:v1:9515')!).ids)).toEqual(['k28','k8']);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('kb:dinner:v1:9515:draft:released-catalog-202701-review1')!).ids)).toHaveLength(2);
 });
+
+test('Garnet recovers after two timeouts, then reopens both learning sections',async({createSession})=>{
+  test.setTimeout(65000);
+  const session=await createSession({id:9515,first_name:'Demo'});
+  const {page}=session;
+  let calls=0;
+  await page.route('**/api/education/guides',async route=>{
+    if(++calls<=2) {
+      // Deliberately leave each request pending until the app aborts it.
+      return;
+    }
+    await route.continue();
+  });
+  await page.goto('/?design=garnet');
+  const gate=page.getByTestId('start-gate-screen');
+  await gate.or(page.getByTestId('food-today')).waitFor();
+  if(await gate.isVisible()){
+    await passNewUserStartGate(page);
+    await page.getByTestId('submit-settings-btn').click();
+  }
+  await expect(page.getByTestId('food-app-shell')).toHaveAttribute('data-design','garnet');
+  await page.getByTestId('home-open-education').click();
+  const retry=page.getByTestId('guides-retry-btn');
+  await expect(retry).toBeVisible({timeout:38000});
+  expect(calls).toBe(2);
+  await retry.click();
+  const loaded=async(kind:string)=>{
+    const screen=page.getByTestId(kind+'-screen');
+    await expect(screen.getByTestId('education-guides-container')).toBeVisible();
+    await expect(screen.locator('[data-testid^="guide-card-"]').first()).toBeVisible();
+    await page.getByTestId('app-back-button').click();
+  };
+  await loaded('education');
+  for(const kind of ['guides','education','guides']){
+    await page.getByTestId('home-open-'+kind).click();
+    await loaded(kind);
+  }
+  expect(calls).toBe(3);
+});
+
+test('owner can inspect draft weights separately from the current meal plan',async({createSession},info)=>{
+  const {page}=await createSession({id:9515,first_name:'Demo'},{viewport:{width:360,height:790},theme:'dark'});
+  await page.goto('/?design=garnet');
+  const gate=page.getByTestId('start-gate-screen');
+  await gate.or(page.getByTestId('food-today')).waitFor();
+  if(await gate.isVisible()){
+    await passNewUserStartGate(page);
+    await page.getByTestId('submit-settings-btn').click();
+  }
+  await page.getByTestId('bottom-nav-more').click();
+  const writes:string[]=[];
+  page.on('request',r=>{if(r.method()!=='GET')writes.push(r.method())});
+  await page.getByRole('button',{name:/Пробная кухня/}).click();
+  const kitchen=page.getByTestId('kitchen-review');
+  const cards=kitchen.locator('details');
+  await expect(cards).toHaveCount(5);
+  await page.screenshot({path:info.outputPath('quick.png')});
+  await kitchen.getByLabel('Есть готовая грудка').uncheck();
+  await expect(cards).toHaveCount(3);
+  await kitchen.getByText('Исправленные',{exact:true}).click();
+  await kitchen.getByLabel('Редакторский просмотр всех составов').check();
+  await expect(cards).toHaveCount(4);
+  const fish=cards.first();
+  await fish.locator('summary').click();
+  await expect(fish).toContainText('Лимонный сок свежий · 10 г');
+  await fish.getByRole('button',{name:'2',exact:true}).click();
+  await expect(fish).toContainText('Лимонный сок свежий · 20 г');
+  await expect(fish).toContainText('Пробный расчёт');
+  await fish.evaluate(el=>el.scrollIntoView());
+  await page.screenshot({path:info.outputPath('revision.png')});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  await page.getByTestId('app-back-button').click();
+  await expect(page.getByTestId('more-screen')).toBeVisible();
+  expect(writes).toEqual([]);
+});

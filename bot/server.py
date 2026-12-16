@@ -752,6 +752,11 @@ def create_app(
     release_bundle = (resolved_dist / "release.json").is_file()
 
     def catalog_for_access(data, target_uid, is_owner):
+        # Decide before first paint. Never inherit a presentation flag from an archive.
+        data = dict(data)
+        data.pop("default_design", None)
+        if is_owner and active_settings.app_stage == "staging" and active_settings.access_mode == "owner":
+            data["default_design"] = "garnet"
         if is_owner and not release_bundle:
             return {**data, 'access':'full'}
         # Old snapshots can contain inactive modes. Never send those cards to WebViews.
@@ -1141,6 +1146,27 @@ def create_app(
         return {"user_id": target_uid, "consents": all_consents}
 
     # --- EDUCATIONAL GUIDES API ---
+
+    @app.get("/api/owner/kitchen-review")
+    def kitchen_review(response: Response, authorization: Optional[str] = Header(None)):
+        uid = extract_authenticated_user_id(authorization, None, None)
+        if (active_settings.app_stage not in ("staging", "test")
+                or active_settings.access_mode != "owner"
+                or uid not in (active_settings.owner_allowlist or ())):
+            raise HTTPException(status_code=403, detail="Owner review only")
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["Vary"] = "Authorization"
+        path = Path(__file__).resolve().parent.parent / "output" / "kitchen-review.json"
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            if (not isinstance(payload, dict) or payload.get("revision") != "kitchen-20261216"
+                    or not isinstance(payload.get("recipes"), list) or not payload["recipes"]
+                    or not all(isinstance(r, dict) and r.get("editorial_status") == "candidate"
+                               and str(r.get("id", "")).startswith("trial-") for r in payload["recipes"])):
+                raise ValueError()
+        except (OSError, ValueError):
+            raise HTTPException(status_code=503, detail="Review unavailable") from None
+        return payload
 
     @app.get("/api/education/guides")
     def get_educational_guides(response: Response, authorization: Optional[str] = Header(None)):

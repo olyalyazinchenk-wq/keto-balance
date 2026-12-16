@@ -161,7 +161,8 @@ function ingredientHasAllergen(ingNorm: string, cat: AllergyCategory): boolean {
 function ingredientHasDisliked(ingNorm: string, disNorm: string): boolean {
   if (disNorm === "печень и субпродукты" || disNorm === "субпродукты" || disNorm === "печень") {
     return (
-      ingNorm.includes("печен") ||
+      // Cooking method is not an ingredient. Keep checking the rest of the name.
+      ingNorm.replace(/(?:^| )запеченн(?:ая|ое|ые|ый|ой|ого|ых|ую|ым|ыми)(?= |$)/g, " ").includes("печен") ||
       ingNorm.includes("сердц") ||
       ingNorm.includes("сердеч") ||
       ingNorm.includes("сердец") ||

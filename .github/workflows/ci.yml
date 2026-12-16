@@ -114,6 +114,9 @@ jobs:
           npx playwright install --with-deps chromium
           npx playwright test --config=playwright.full.config.ts --reporter=line tests/e2e/editorial.spec.ts tests/e2e/persistence.spec.ts tests/e2e/shopping-range-e2e.spec.ts tests/e2e/education-recovery.spec.ts tests/e2e/client-navigation.spec.ts tests/e2e/progress.spec.ts
 
+      - name: Compare frontend and backend filters across released and private recipes
+        run: node scripts/check-release-filters.cjs
+
       - name: Test changed dinner plans against the built release catalog
         run: npx playwright test --config=playwright.supper.config.ts --reporter=line --output=test-results-supper
 

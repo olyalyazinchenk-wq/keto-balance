@@ -25,6 +25,15 @@ class DummyCatalog:
         return None
 
 class TestRecipeEligibility(unittest.TestCase):
+    def test_baked_meat_is_not_offal_and_unknown_restrictions_stop_selection(self):
+        for item, allowed in [("Запечённая куриная грудка", True), ("Запечённая печень", False),
+                              ("Курица с запечёнными сердечками", False), ("Печёночный паштет", False)]:
+            recipe = {"id": "sample", "ing": [[item, "100 г"]]}
+            for token in ("exclude_offal", "no_offal"):
+                self.assertEqual(is_recipe_allowed(recipe, {"settings": {"restrictions": [token]}})[0], allowed)
+        for bad in (["exclude_fish", "unknown"], None, "exclude_eggs", [False], [{}]):
+            self.assertFalse(is_recipe_allowed(recipe, {"settings": {"restrictions": bad}})[0])
+
     def test_normalize_str(self):
         self.assertEqual(normalize_str("Сыр твёрдый, 40 г!"), "сыр твердый 40 г")
         self.assertEqual(normalize_str("Топлёное масло"), "топленое масло")
