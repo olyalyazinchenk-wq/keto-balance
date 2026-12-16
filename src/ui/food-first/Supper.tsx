@@ -30,13 +30,14 @@ export function Supper({ options, saved, save, open, show, warning, settings, re
   const [unify, setUnify] = useState(!!quick || (params.get('screen')==='supper' && portionSizes.includes(requested)));
   const perDish = (i:number) => !unify && saved ? portionsAt(saved,i) : portions;
   const [ids, select] = useState((!quick && saved?.ids) || choices.slice(0,2).map(r => r.id));
+  const [beforeQuick, keepBeforeQuick] = useState<{ids:string[];portions:number;unify:boolean} | null>(null);
   const [slot, change] = useState<number | null>(null);
   const [query, search] = useState('');
   const picked = ids.map(id => options.find(r => r.id === id)).filter((r): r is RecipeViewModel => !!r);
   const available = choices.filter(r => !ids.includes(r.id) && [r.title,...r.portionsVariants[1].ingredients.map(i => i.name)]
     .some(s => s.toLowerCase().includes(query.trim().toLowerCase())));
   const [restart, setRestart] = useState(false);
-  const dated = !restart && !quick ? saved : null;
+  const dated = !restart && (!quick || beforeQuick !== null) ? saved : null;
   const day = (i:number) => dinnerLabel(dated, i);
   const oldPlan = dated?.startDate && dated.startDate !== dinnerDate();
   let preview: ReturnType<typeof replanDinner> | null = null;
@@ -49,13 +50,28 @@ export function Supper({ options, saved, save, open, show, warning, settings, re
     }
   } catch { /* Keep the existing list if ingredient data is missing. */ }
   function replace(index: number | null) { change(index); search(''); }
+  function toggleQuick(){
+    replace(null);
+    if(quick){
+      select(beforeQuick?.ids ?? options.slice(0,2).map(r=>r.id));
+      if(beforeQuick){setPortions(beforeQuick.portions);setUnify(beforeQuick.unify)}
+      limitTime(false);
+    } else {
+      keepBeforeQuick({ids,portions,unify});
+      select(options.filter(r=>r.prepMinutes<=15).slice(0,2).map(r=>r.id));
+      limitTime(true);
+    }
+  }
   return <section className="supper" data-testid="supper">
     <small>{picked.length===1 ? 'КетоКомпас' : 'Два ужина'}</small><h1>{oldPlan ? 'Мои ужины' : picked.length===1 ? 'Ужин на сегодня' : 'Сегодня и завтра'}</h1>
     {warning && <p role="alert">{warning}</p>}
+    {options.length>0 && <button className="line quick-pick" aria-pressed={quick} onClick={toggleQuick}>
+      {quick?'Показать без лимита времени':'До 15 минут'}
+    </button>}
+    {quick && saved && <p>Покупки останутся прежними, пока ты не откроешь новый список.</p>}
     {!picked.length ? <>
       <p role="status">{options.length ? 'Нет быстрых вариантов на 15 минут.' : 'Сейчас нет блюд под твои настройки. Сохрани ограничения по аллергии.'}</p>
-      {options.length ? <button className="clay" onClick={() => { limitTime(false); select(options.slice(0,2).map(r => r.id)); }}>Показать без лимита времени</button> :
-        <button className="clay" onClick={settings}>Настройки питания</button>}
+      {!options.length && <button className="clay" onClick={settings}>Настройки питания</button>}
     </> : <>
       {oldPlan && <button className="line" onClick={()=>setRestart(true)}>Перенести на сегодня{ids.length>1 ? ' и завтра' : ''}</button>}
       <div className="portions"><b>Порций на блюдо</b>{portionSizes.map(n =>
@@ -63,7 +79,8 @@ export function Supper({ options, saved, save, open, show, warning, settings, re
       {picked.length>1 && perDish(0)!==perDish(1) && <p>{day(0)} · {perDish(0)}, {day(1)} · {perDish(1)}. Кнопки выше меняют обе порции.</p>}
       <p hidden={!quick}>Быстрый подбор до 15 минут.</p>
       {choices.length <= ids.length && <p role="status">{ids.length===1 ? 'Подходит только один ужин.' : 'Других блюд для замены нет.'}</p>}
-      {quick && <button className="line" onClick={()=>limitTime(false)}>Показать без лимита времени</button>}
+      {picked.some(r=>r.id==='k25') && <p>Для «Цезаря» нужны уже обжаренные курица и бекон.</p>}
+      {picked.some(r=>r.portionsVariants[1].ingredients.some(i=>i.name.includes('Запечённая куриная грудка'))) && <p>Время указано для уже запечённой грудки.</p>}
       {picked.map((r,i) => <article key={r.id} className="meal">
         <button className="meal-open" onClick={() => open(r.id,perDish(i))}>
           {photoForRecipe(r.id) && <FoodImage src={photoForRecipe(r.id)!} alt="" width="108" height="104"/>}

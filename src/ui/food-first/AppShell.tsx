@@ -31,7 +31,7 @@ export function AppShell({ garnet, onDinnerBag, activeScreen, canGoBack, onGoBac
     (id === 'catalog' && activeScreen === 'recipe') ||
     (id === 'today' && ['compass','supper','supplies','trial'].includes(activeScreen)) ||
     (id === 'menu' && activeScreen === 'shopping') ||
-    (id === 'more' && ['settings', 'start', 'access', 'support', 'diary', 'rules', 'education', 'guides', 'lifehacks', 'progress'].includes(activeScreen));
+    (id === 'more' && ['kitchenReview', 'settings', 'start', 'access', 'support', 'diary', 'rules', 'education', 'guides', 'lifehacks', 'progress'].includes(activeScreen));
   return <div data-design={garnet ? "garnet" : undefined} data-view={activeScreen} className={`ff-proof${hasFloatingTimer ? ' ff-proof--with-timer' : ''}`} data-testid="food-app-shell">
     <header className="ff-proof__header">
       <span className="ff-proof__brand">Кето Баланс</span>

@@ -106,7 +106,8 @@ for (let mask=0; mask<8; mask++) {
     if(mask===7){
       await expect(page.getByRole('alert').first()).toContainText('найдено 2');
       for(const name of ['eggs','dairy','fish'])await expect(page.getByTestId('settings-restriction-exclude_'+name)).toBeChecked();
-      await page.getByTestId('settings-meals-2').click();
+      await page.getByTestId('conflict-two-meals').click();
+      for(const name of ['eggs','dairy','fish'])await expect(page.getByTestId('settings-restriction-exclude_'+name)).toBeChecked();
       await page.getByTestId('submit-settings-btn').click();
     }
     const list=page.getByTestId('supper');
@@ -148,4 +149,30 @@ test('Garnet keeps owner drafts private for Premium',async({createSession})=>{
   const {guides}=await result.json();
   expect(guides.every((g:{editorial_status:string})=>g.editorial_status==='approved')).toBe(true);
   await expect(page.getByTestId('education-guides-container')).toBeVisible();
+});
+
+test('new client can loosen time only and preview a quick dinner without changing stock',async({createSession})=>{
+  const {page,user}=await createSession({id:Date.now()%1000000000,first_name:'Demo'},{viewport:{width:360,height:740}});
+  const id=(name:string)=>page.getByTestId(name);
+  await page.goto('/?design=garnet&screen=supper');
+  await passNewUserStartGate(page);
+  await id('settings-restriction-exclude_eggs').check();
+  await id('settings-time-15').click();
+  await id('conflict-relax-time').click();
+  await expect(id('settings-restriction-exclude_eggs')).toBeChecked();
+  await id('submit-settings-btn').click();
+  await page.getByRole('button',{name:'Открыть список покупок'}).click();
+  await id('supplies').getByRole('checkbox').first().check();
+  const list=()=>page.evaluate(uid=>localStorage.getItem('kb:dinner:v1:'+uid),user.id);
+  const before=await list();
+  expect(before).toBeTruthy();
+  await page.getByText('Изменить выбор',{exact:true}).click();
+  await id('supper').getByText('До 15 минут',{exact:true}).click();
+  await expect(id('supper')).toContainText('Нет быстрых вариантов');
+  await id('supper').getByText('Показать без лимита времени').click();
+  await expect(id('supper')).toContainText('Курица с кабачком');
+  expect(await list()).toEqual(before);
+  await id('bottom-nav-more').click();
+  await expect(page.getByTestId('more-screen')).toBeVisible();
+  await expect(page.getByText('Пробная кухня')).toHaveCount(0);
 });

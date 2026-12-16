@@ -113,3 +113,16 @@ html[data-kb-theme=dark] .ff-proof[data-design=garnet] .fm-menu{
 }
 .ff-proof[data-design=garnet] .fm-menu .fm-primary{background:var(--fm-green);color:var(--fm-bg)}
 .ff-proof[data-design=garnet] .fm-menu button:focus-visible{outline-color:var(--fm-green)}
+
+.supper .quick-pick,.trial-switch button{border:1px solid var(--edge);border-radius:14px;padding:8px 14px}
+.trial-switch{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.ff-proof .supper .trial-switch button[aria-pressed=true]{background:var(--rust);color:var(--paper)}
+.kitchen-review label{display:flex;align-items:center;gap:10px;min-height:44px}
+.kitchen-review input{width:19px;height:19px;flex:none}
+.trial-dish{background:var(--paper);border-radius:18px;margin:12px 0;padding:14px 16px;border:1px solid var(--edge)}
+.trial-dish summary{font-size:1.12rem;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.trial-dish summary small{display:block;margin-top:6px}
+.trial-dish ul,.trial-dish ol{padding-left:20px;margin:16px 0;list-style:disc}
+.trial-dish ol{list-style:decimal}
+.trial-dish li{margin-bottom:9px}
+.trial-dish .kb-portion{display:block;color:var(--soft)}

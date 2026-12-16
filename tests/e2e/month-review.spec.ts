@@ -104,3 +104,39 @@ test('Garnet recovers after two timeouts, then reopens both learning sections',a
   }
   expect(calls).toBe(3);
 });
+
+test('owner can inspect draft weights separately from the current meal plan',async({createSession},info)=>{
+  const {page}=await createSession({id:9515,first_name:'Demo'},{viewport:{width:360,height:790},theme:'dark'});
+  await page.goto('/?design=garnet');
+  const gate=page.getByTestId('start-gate-screen');
+  await gate.or(page.getByTestId('food-today')).waitFor();
+  if(await gate.isVisible()){
+    await passNewUserStartGate(page);
+    await page.getByTestId('submit-settings-btn').click();
+  }
+  await page.getByTestId('bottom-nav-more').click();
+  const writes:string[]=[];
+  page.on('request',r=>{if(r.method()!=='GET')writes.push(r.method())});
+  await page.getByRole('button',{name:/Пробная кухня/}).click();
+  const kitchen=page.getByTestId('kitchen-review');
+  const cards=kitchen.locator('details');
+  await expect(cards).toHaveCount(5);
+  await page.screenshot({path:info.outputPath('quick.png')});
+  await kitchen.getByLabel('Есть готовая грудка').uncheck();
+  await expect(cards).toHaveCount(3);
+  await kitchen.getByText('Исправленные',{exact:true}).click();
+  await kitchen.getByLabel('Редакторский просмотр всех составов').check();
+  await expect(cards).toHaveCount(4);
+  const fish=cards.first();
+  await fish.locator('summary').click();
+  await expect(fish).toContainText('Лимонный сок свежий · 10 г');
+  await fish.getByRole('button',{name:'2',exact:true}).click();
+  await expect(fish).toContainText('Лимонный сок свежий · 20 г');
+  await expect(fish).toContainText('Пробный расчёт');
+  await fish.evaluate(el=>el.scrollIntoView());
+  await page.screenshot({path:info.outputPath('revision.png')});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  await page.getByTestId('app-back-button').click();
+  await expect(page.getByTestId('more-screen')).toBeVisible();
+  expect(writes).toEqual([]);
+});

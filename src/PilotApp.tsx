@@ -2141,6 +2141,10 @@ export default function PilotApp() {
                         : 'Проверьте время готовки.'}{' '}
                       Пожалуйста, не отменяйте медицинские исключения аллергенов.
                     </p>
+                    {draftPrepTime > 0 && <button type="button" className="ff-action" data-testid="conflict-relax-time"
+                      onClick={()=>setDraftPrepTime(0)}>Убрать только лимит времени</button>}
+                    {pool.length >= 2 && draftMealsPerDay > 2 && <button type="button" className="ff-action" data-testid="conflict-two-meals"
+                      onClick={()=>setDraftMealsPerDay(2)}>Выбрать 2 приёма пищи</button>}
                   </div>
                 );
               }

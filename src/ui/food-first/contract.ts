@@ -19,7 +19,7 @@ export type ScreenId =
   | 'start'
   | 'diary'
   | 'support'
-  | 'more'
+  | 'more' | 'kitchenReview'
   | 'access';
 
 export type DietApproach = 'keto' | 'carnivore' | 'explore';

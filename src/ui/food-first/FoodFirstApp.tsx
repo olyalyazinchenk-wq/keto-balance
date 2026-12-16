@@ -34,6 +34,7 @@ import { EducationGuides } from './EducationGuides';
 import { createEducationGuideLoader } from '../../api/loadEducationGuides';
 import { KetoRules, PrivacyInfo } from './ClientInfo';
 import './release.css';
+import { KitchenReview } from './KitchenReview';
 import { Garnet } from './Garnet';
 import './garnet.css';
 
@@ -523,17 +524,19 @@ export function FoodFirstApp({
       return choice === 'classic' ? false : choice === 'garnet' ? true : null;
     } catch { return null; }
   });
-  const [staging, setStaging] = useState(false);
+  const [stage, setStage] = useState('');
+  const staging = stage === 'staging';
   const owner = subscription?.tier === 'owner';
   useEffect(() => {
-    if (!owner || designChoice !== null) return;
+    if (!owner) return;
     const controller = new AbortController();
     fetch('/api/version', {signal: controller.signal, cache: 'no-store'})
       .then(response => response.ok ? response.json() : null)
-      .then(data => { if (!controller.signal.aborted) setStaging(data?.appStage === 'staging'); })
+      .then(data => { if (!controller.signal.aborted) setStage(data?.appStage ?? ''); })
       .catch(() => {});
     return () => controller.abort();
-  }, [owner, designChoice]);
+  }, [owner]);
+  const canReview = owner && (staging || stage === 'test') && !!sessionToken;
   const garnet = designChoice ?? (owner && staging);
   const dinner = {
     previousPlan: previousPlan?.key === key ? restoreDinner(previousPlan.plan, options) : null,
@@ -800,6 +803,8 @@ export function FoodFirstApp({
         </div>
       )}
 
+      {currentScreen === 'kitchenReview' && canReview && sessionToken &&
+        <KitchenReview key={userId} token={sessionToken} profile={canonProfile}/>}
       {currentScreen === 'more' && (
         <div className="ff-more" data-testid="more-screen">
           <h1>Ещё</h1>
@@ -809,6 +814,7 @@ export function FoodFirstApp({
               setGarnet(!garnet);
             }}>Гранатовый вечер<span>{garnet?'Вкл':'Выкл'}</span></button>
             {designError && <p role="alert">Не удалось сохранить оформление. Оно действует до закрытия приложения.</p>}
+            {canReview && <button className="ff-more-link" onClick={()=>navigateTo('kitchenReview')}>Пробная кухня<span aria-hidden="true">→</span></button>}
             <h2>Твоё питание</h2>
             <button type="button" className="ff-more-link" data-testid="more-open-progress" onClick={() => navigateTo('progress')}>Мой прогресс · вес и объёмы<span aria-hidden="true">→</span></button>
             {onOpenSettings && <button type="button" className="ff-more-link" data-testid="more-open-settings-btn" onClick={() => onOpenSettings()}>Настройки питания<span aria-hidden="true">→</span></button>}
