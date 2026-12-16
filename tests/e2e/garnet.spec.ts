@@ -93,6 +93,12 @@ for (let mask=0; mask<8; mask++) {
       if(mask & (1<<index))await page.getByTestId('settings-restriction-exclude_'+name).check();
     }
     await page.getByTestId('submit-settings-btn').click();
+    if(mask===7){
+      await expect(page.getByRole('alert').first()).toContainText('найдено 2');
+      for(const name of ['eggs','dairy','fish'])await expect(page.getByTestId('settings-restriction-exclude_'+name)).toBeChecked();
+      await page.getByTestId('settings-meals-2').click();
+      await page.getByTestId('submit-settings-btn').click();
+    }
     const list=page.getByTestId('supper');
     await expect(page.getByTestId('food-app-shell')).toHaveAttribute('data-design','garnet');
     const check=async(quick:boolean)=>{
