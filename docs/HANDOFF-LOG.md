@@ -1,5 +1,9 @@
 # Журнал передачи работы
 
+## 16.12.2026 · 14:34 МСК · сверка фильтров и подготовка релиза
+
+Codex Windows, [PR № 65](https://github.com/olyalyazinchenk-wq/keto-balance/pull/65), feat/garnet-kitchen-20261216 от 97e713d. Существующий закрытый staging обновлён с cce8167 / 6d1a0bb8a30ea0bd до c2559aeeddd3a8be04c27e746e05b2e5d3dc4c07 / 56347efb9dceb127. Каталог 7e7520e3111d8efe. [Проверки ветки](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49785656372) и [PR](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49785666933) успешны. В Telegram Web два входа, доступ к прежнему меню, покупкам и пошаговой готовке. Адрес и бот не меняли, платежи выключены. [План и критерии](plans/RELEASE_GARNET_20261216.md) · [Результаты и актуальный откат](evidence/reports/FILTERS_20261216.md). Не запускать приглашения и платный доступ. Следующие этапы — проверка содержания, физические телефоны, документы, оценка журналов после 17.12 14:35 МСК. Автоматический контроль не назначен.
+
 ## 16.12.2026 · 14:04 МСК · обновление тёмной темы
 
 Codex Windows, ветка feat/garnet-kitchen-20261216 от 4f34676, [PR № 65](https://github.com/olyalyazinchenk-wq/keto-balance/pull/65). В закрытом staging заменён только контейнер приложения. Было 01bffd8 / a577de1f1253e0ed, стало cce81672cda3bfa60c994168181af99e2f950c86 / 6d1a0bb8a30ea0bd. Проверки [ветки](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49780874957) и [PR](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49780881569) прошли. HTTPS и хеши ресурсов совпали. Два запуска в Telegram Web через штатную кнопку, меню, рецепт, готовка, прежние два ужина и покупки, повторно 4 урока и 10 микрогайдов. Телефон, сутки наблюдения после 17.12 14:05 МСК и редакторская приёмка открыты. [Проверки и актуальный откат](evidence/reports/GARNET_DARK_20261216.md).
