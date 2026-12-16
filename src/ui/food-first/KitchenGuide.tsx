@@ -13,7 +13,7 @@ export function KitchenGuide({steps,initial,start,exit}:{
   useEffect(()=>{
     let lock:WakeLockSentinel|undefined, disposed=false;
     async function acquire(){
-      if(!awake || document.hidden || disposed)return;
+      if(!awake || document.hidden || disposed || (lock && !lock.released))return;
       try{
         const next=await navigator.wakeLock.request('screen');
         if(disposed){void next.release();return}
@@ -41,7 +41,7 @@ export function KitchenGuide({steps,initial,start,exit}:{
     <small>Готовим с Ольгой · {at+1} из {steps.length}</small>
     <p aria-live="polite">{steps[at]}</p>
     <div>
-      {window.speechSynthesis && <button onClick={read}>Прочитать вслух</button>}
+      {window.speechSynthesis && <button onClick={read}>Прочитать вслух · голос устройства</button>}
       {minutes && <button onClick={()=>start(minutes,at)}>Таймер · {minutes} мин</button>}
       {navigator.wakeLock && <button aria-pressed={awake} onClick={()=>{setLit(false);keep(!awake)}}>{awake?'Разрешить гашение экрана':'Не гасить экран'}</button>}
     </div>
@@ -49,6 +49,7 @@ export function KitchenGuide({steps,initial,start,exit}:{
     {voiceError && <small>Озвучка недоступна на этом устройстве</small>}
     <div><button disabled={!at} onClick={()=>go(at-1)}>Назад</button>
       {at<steps.length-1 && <button className="next" onClick={()=>{triggerHaptic('selection');go(at+1)}}>Следующий шаг</button>}
+      {at===steps.length-1 && <button className="next" onClick={exit}>Завершить готовку</button>}
       <button onClick={exit}>Все шаги</button>
     </div>
   </section>

@@ -24,7 +24,7 @@ type Props = {
 export function Supper({ options, saved, save, open, show, warning, settings, rememberPlan }: Props) {
   const params = new URLSearchParams(location.search);
   const requested = Number(params.get('people'));
-  const quick = params.get('quick') === '1';
+  const [quick, limitTime] = useState(params.get('quick') === '1');
   const choices = quick ? options.filter(r => r.prepMinutes <= 15) : options;
   const [portions, setPortions] = useState(portionSizes.includes(requested) ? requested : saved?.portions ?? 2);
   const [unify, setUnify] = useState(!!quick || (params.get('screen')==='supper' && portionSizes.includes(requested)));
@@ -33,7 +33,7 @@ export function Supper({ options, saved, save, open, show, warning, settings, re
   const [slot, change] = useState<number | null>(null);
   const [query, search] = useState('');
   const picked = ids.map(id => options.find(r => r.id === id)).filter((r): r is RecipeViewModel => !!r);
-  const available = options.filter(r => !ids.includes(r.id) && [r.title,...r.portionsVariants[1].ingredients.map(i => i.name)]
+  const available = choices.filter(r => !ids.includes(r.id) && [r.title,...r.portionsVariants[1].ingredients.map(i => i.name)]
     .some(s => s.toLowerCase().includes(query.trim().toLowerCase())));
   const [restart, setRestart] = useState(false);
   const dated = !restart && !quick ? saved : null;
@@ -54,14 +54,16 @@ export function Supper({ options, saved, save, open, show, warning, settings, re
     {warning && <p role="alert">{warning}</p>}
     {!picked.length ? <>
       <p role="status">{options.length ? 'Нет быстрых вариантов на 15 минут.' : 'Сейчас нет блюд под твои настройки. Сохрани ограничения по аллергии.'}</p>
-      {options.length ? <button className="clay" onClick={() => select(options.slice(0,2).map(r => r.id))}>Показать без лимита времени</button> :
+      {options.length ? <button className="clay" onClick={() => { limitTime(false); select(options.slice(0,2).map(r => r.id)); }}>Показать без лимита времени</button> :
         <button className="clay" onClick={settings}>Настройки питания</button>}
     </> : <>
       {oldPlan && <button className="line" onClick={()=>setRestart(true)}>Перенести на сегодня{ids.length>1 ? ' и завтра' : ''}</button>}
       <div className="portions"><b>Порций на блюдо</b>{portionSizes.map(n =>
         <button key={n} aria-pressed={picked.every((_,i)=>perDish(i)===n)} onClick={() => {setUnify(true); setPortions(n)}}>{n}</button>)}</div>
       {picked.length>1 && perDish(0)!==perDish(1) && <p>{day(0)} · {perDish(0)}, {day(1)} · {perDish(1)}. Кнопки выше меняют обе порции.</p>}
-      {quick && <p>Быстрый подбор до 15 минут. При замене видны все варианты.</p>}
+      <p hidden={!quick}>Быстрый подбор до 15 минут.</p>
+      {choices.length <= ids.length && <p role="status">{ids.length===1 ? 'Подходит только один ужин.' : 'Других блюд для замены нет.'}</p>}
+      {quick && <button className="line" onClick={()=>limitTime(false)}>Показать без лимита времени</button>}
       {picked.map((r,i) => <article key={r.id} className="meal">
         <button className="meal-open" onClick={() => open(r.id,perDish(i))}>
           {photoForRecipe(r.id) && <FoodImage src={photoForRecipe(r.id)!} alt="" width="108" height="104"/>}
@@ -70,11 +72,11 @@ export function Supper({ options, saved, save, open, show, warning, settings, re
         </button>
         <div className="meal-links">
           <button onClick={() => open(r.id,perDish(i))}>Рецепт</button>
-          {options.length > ids.length && <button aria-expanded={slot===i} onClick={() => replace(slot===i ? null : i)}>Заменить</button>}
+          {choices.length > ids.length && <button aria-expanded={slot===i} onClick={() => replace(slot===i ? null : i)}>Заменить</button>}
           {i===1 && <button onClick={() => { select(ids.slice(0,1)); replace(null); }}>Убрать</button>}
         </div>
       </article>)}
-      {ids.length===1 && options.length>1 && <button className="line" onClick={() => replace(1)}>{oldPlan ? 'Добавить ужин · '+day(1) : 'Добавить ужин на завтра'}</button>}
+      {ids.length===1 && choices.length>1 && <button className="line" onClick={() => replace(1)}>{oldPlan ? 'Добавить ужин · '+day(1) : 'Добавить ужин на завтра'}</button>}
       {slot!==null && <div className="alternatives">
         <button className="line" onClick={() => replace(null)}>Закрыть подбор</button>
         <input type="search" aria-label="Блюдо или продукт" placeholder="Блюдо или продукт" value={query} onChange={e => search(e.target.value)}/>

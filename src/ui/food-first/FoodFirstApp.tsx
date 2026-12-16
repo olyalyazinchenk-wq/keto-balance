@@ -515,12 +515,26 @@ export function FoodFirstApp({
   useEffect(() => { setStored(readDinner(key, options)); }, [key]);
   const saved = stored.key === key ? restoreDinner(stored.plan, options) : null;
   const [previousPlan, setPreviousPlan] = useState<{key: typeof key; plan: Dinner} | null>(null);
-  const [garnet, setGarnet] = useState(() => {
+  const [designError, setDesignError] = useState(false);
+  const [designChoice, setGarnet] = useState<boolean | null>(() => {
     try {
       const design = new URLSearchParams(location.search).get('design');
-      return (design ?? localStorage.getItem('kb:design')) === 'garnet';
-    } catch { return false; }
+      const choice = design ?? localStorage.getItem('kb:design');
+      return choice === 'classic' ? false : choice === 'garnet' ? true : null;
+    } catch { return null; }
   });
+  const [staging, setStaging] = useState(false);
+  const owner = subscription?.tier === 'owner';
+  useEffect(() => {
+    if (!owner || designChoice !== null) return;
+    const controller = new AbortController();
+    fetch('/api/version', {signal: controller.signal, cache: 'no-store'})
+      .then(response => response.ok ? response.json() : null)
+      .then(data => { if (!controller.signal.aborted) setStaging(data?.appStage === 'staging'); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [owner, designChoice]);
+  const garnet = designChoice ?? (owner && staging);
   const dinner = {
     previousPlan: previousPlan?.key === key ? restoreDinner(previousPlan.plan, options) : null,
     rememberPlan: (plan: Dinner | null) => setPreviousPlan(plan ? {key,plan} : null),
@@ -791,9 +805,10 @@ export function FoodFirstApp({
           <h1>Ещё</h1>
           <section aria-label="Настройки и помощь">
             <button type="button" className="ff-more-link" aria-pressed={garnet} onClick={()=>{
-              try {localStorage.setItem('kb:design',garnet?'classic':'garnet')} catch { /* session only */ }
+              try {localStorage.setItem('kb:design',garnet?'classic':'garnet'); setDesignError(false)} catch { setDesignError(true) }
               setGarnet(!garnet);
             }}>Гранатовый вечер<span>{garnet?'Вкл':'Выкл'}</span></button>
+            {designError && <p role="alert">Не удалось сохранить оформление. Оно действует до закрытия приложения.</p>}
             <h2>Твоё питание</h2>
             <button type="button" className="ff-more-link" data-testid="more-open-progress" onClick={() => navigateTo('progress')}>Мой прогресс · вес и объёмы<span aria-hidden="true">→</span></button>
             {onOpenSettings && <button type="button" className="ff-more-link" data-testid="more-open-settings-btn" onClick={() => onOpenSettings()}>Настройки питания<span aria-hidden="true">→</span></button>}

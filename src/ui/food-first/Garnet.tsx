@@ -1,4 +1,4 @@
-import {useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {FoodImage} from './FoodImage';
 import {ShoppingBag, Clock, ArrowRight} from './Icons';
 import type {RecipeViewModel} from './contract';
@@ -13,6 +13,16 @@ export function Garnet({options,saved,open,shop,edit,summary,progress,compass}:{
 }) {
   const dishes=saved ? options.filter(r=>saved.ids.includes(r.id)).sort((a,b)=>saved.ids.indexOf(a.id)-saved.ids.indexOf(b.id)) : options.slice(0,2);
   const [selected,set]=useState(()=>dishes.findIndex((_,i)=>dinnerLabel(saved,i)==='Сегодня'));
+  const [day, setDay] = useState(() => new Date().toDateString());
+  useEffect(() => {
+    const tick = () => setDay(new Date().toDateString());
+    const timer = window.setInterval(tick, 15000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
+  }, []);
+  useEffect(() => {
+    set(dishes.findIndex((_,i)=>dinnerLabel(saved,i)==='Сегодня'));
+  }, [day,saved?.startDate]);
   const index=dishes[selected]?selected:0;
   const dish=dishes[index], other=dishes[1-index];
   const touch=useRef<{x:number;y:number}|null>(null);

@@ -6,7 +6,7 @@ process.env.KETO_RELEASE_SUPPER = '1';
 process.env.BASE_URL = baseURL;
 export default defineConfig({
   testDir: './tests/e2e',
-  testMatch: 'supper.spec.ts',
+  testMatch: ['supper.spec.ts', 'garnet.spec.ts'],
   timeout: 45000,
   workers: 1,
   use: { baseURL, headless: true, trace: 'off' },

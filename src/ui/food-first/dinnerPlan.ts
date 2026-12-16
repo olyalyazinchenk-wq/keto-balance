@@ -31,7 +31,7 @@ export function dinnerOptions(recipes: RecipeViewModel[]) {
   const priority = ['k28', 'k8', 'k9', 'k12', 'k2'];
   const rank = (id: string) => priority.includes(id) ? priority.indexOf(id) : priority.length;
   return recipes.filter(r => (photoForRecipe(r.id) || r.portionsVariants[1]?.nutrition?.profile) && r.basePortions && r.basePortions > 0 &&
-    (r.slotType !== 'breakfast' || r.id === 'k2') &&
+    (r.slotType !== 'breakfast' || r.id === 'k2' || r.id === 'k27') &&
     portionSizes.every(n => r.portionsVariants[n]?.ingredients.length))
     .sort((a,b) => rank(a.id) - rank(b.id) || a.prepMinutes - b.prepMinutes);
 }
