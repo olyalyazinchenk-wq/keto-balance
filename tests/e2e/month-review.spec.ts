@@ -65,3 +65,42 @@ test('Month, macros, days 8–11, portions and swaps in a synthetic owner sessio
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('kb:dinner:v1:9515')!).ids)).toEqual(['k28','k8']);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('kb:dinner:v1:9515:draft:released-catalog-202701-review1')!).ids)).toHaveLength(2);
 });
+
+test('Garnet recovers after two timeouts, then reopens both learning sections',async({createSession})=>{
+  test.setTimeout(65000);
+  const session=await createSession({id:9515,first_name:'Demo'});
+  const {page}=session;
+  let calls=0;
+  await page.route('**/api/education/guides',async route=>{
+    if(++calls<=2) {
+      // Deliberately leave each request pending until the app aborts it.
+      return;
+    }
+    await route.continue();
+  });
+  await page.goto('/?design=garnet');
+  const gate=page.getByTestId('start-gate-screen');
+  await gate.or(page.getByTestId('food-today')).waitFor();
+  if(await gate.isVisible()){
+    await passNewUserStartGate(page);
+    await page.getByTestId('submit-settings-btn').click();
+  }
+  await expect(page.getByTestId('food-app-shell')).toHaveAttribute('data-design','garnet');
+  await page.getByTestId('home-open-education').click();
+  const retry=page.getByTestId('guides-retry-btn');
+  await expect(retry).toBeVisible({timeout:38000});
+  expect(calls).toBe(2);
+  await retry.click();
+  const loaded=async(kind:string)=>{
+    const screen=page.getByTestId(kind+'-screen');
+    await expect(screen.getByTestId('education-guides-container')).toBeVisible();
+    await expect(screen.locator('[data-testid^="guide-card-"]').first()).toBeVisible();
+    await page.getByTestId('app-back-button').click();
+  };
+  await loaded('education');
+  for(const kind of ['guides','education','guides']){
+    await page.getByTestId('home-open-'+kind).click();
+    await loaded(kind);
+  }
+  expect(calls).toBe(3);
+});

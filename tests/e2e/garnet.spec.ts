@@ -126,37 +126,19 @@ for (let mask=0; mask<8; mask++) {
   });
 }
 
-test('Garnet recovers after two timeouts, then reopens both learning sections',async({createSession})=>{
+test('Garnet keeps owner drafts private for Premium',async({createSession})=>{
   test.setTimeout(65000);
   const session=await createSession({id:Date.now()%1000000000,first_name:'Demo'});
   await activateSyntheticPremium(session);
   const {page}=session;
-  let calls=0;
-  await page.route('**/api/education/guides',async route=>{
-    if(++calls<=2) {
-      // Deliberately leave each request pending until the app aborts it.
-      return;
-    }
-    await route.continue();
-  });
   await page.goto('/?design=garnet');
   await passNewUserStartGate(page);
   await page.getByTestId('submit-settings-btn').click();
+  const response=page.waitForResponse(r=>r.url().endsWith('/api/education/guides'));
   await page.getByTestId('home-open-education').click();
-  const retry=page.getByTestId('guides-retry-btn');
-  await expect(retry).toBeVisible({timeout:38000});
-  expect(calls).toBe(2);
-  await retry.click();
-  const loaded=async(kind:string)=>{
-    const screen=page.getByTestId(kind+'-screen');
-    await expect(screen.getByTestId('education-guides-container')).toBeVisible();
-    await expect(screen.locator('[data-testid^="guide-card-"]').first()).toBeVisible();
-    await page.getByTestId('app-back-button').click();
-  };
-  await loaded('education');
-  for(const kind of ['guides','education','guides']){
-    await page.getByTestId('home-open-'+kind).click();
-    await loaded(kind);
-  }
-  expect(calls).toBe(3);
+  const result=await response;
+  expect(result.status()).toBe(200);
+  const {guides}=await result.json();
+  expect(guides.every((g:{editorial_status:string})=>g.editorial_status==='approved')).toBe(true);
+  await expect(page.getByTestId('education-guides-container')).toBeVisible();
 });
