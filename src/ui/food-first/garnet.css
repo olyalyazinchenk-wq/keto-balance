@@ -95,3 +95,21 @@ html[data-kb-theme=dark] .ff-proof[data-design=garnet] :is(.ff-learning-card,.ff
 html[data-kb-theme=dark] .ff-proof[data-design=garnet] :is(.ff-learning-card strong,.editorial-recipe-row strong,.ff-section-title h2){
  background:transparent;color:var(--cream)
 }
+
+/* The menu has its own palette, including its replacement dialog. */
+.ff-proof[data-design=garnet] .fm-menu{
+ --fm-bg:#fffaf3;--fm-ink:var(--wine);--fm-muted:#694353;--fm-green:#822043;--fm-line:#e6cdd4;
+ --fm-panel:var(--cream);--fm-selected:#ffe1d2;--kb-text-2:var(--fm-muted)
+}
+html[data-kb-theme=dark] .ff-proof[data-design=garnet] .fm-menu{
+ --fm-bg:var(--wine);--fm-ink:var(--cream);--fm-muted:#e0bcc7;--fm-green:var(--nectar);--fm-line:var(--silk);
+ --fm-panel:var(--bloom);--fm-selected:#521e35;--kb-text-1:var(--cream);--kb-surface:var(--bloom)
+}
+.ff-proof[data-design=garnet] .fm-menu :is(.fm-secondary,.fm-days button,.fm-week-tab,.fm-shopping,.fm-empty,.fm-dialog){
+ background:var(--fm-panel);color:var(--fm-ink)
+}
+.ff-proof[data-design=garnet] .fm-menu :is(.fm-week-tab--active,.fm-days button[aria-selected=true]){
+ background:var(--fm-selected);border-color:var(--fm-green)
+}
+.ff-proof[data-design=garnet] .fm-menu .fm-primary{background:var(--fm-green);color:var(--fm-bg)}
+.ff-proof[data-design=garnet] .fm-menu button:focus-visible{outline-color:var(--fm-green)}

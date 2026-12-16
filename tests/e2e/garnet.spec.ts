@@ -62,6 +62,13 @@ for (const width of [320,360,390,393,427]) {
     await shot('basket');
     await id('guests-0-2').click();
     await expect(result).toContainText('Останется 100 г');
+    if(width===393){
+      await id('bottom-nav-menu').click();
+      const menu=id('food-menu-screen');
+      await expect(menu).toHaveCSS('background-color','rgb(28, 3, 17)');
+      await expect(menu.locator('.kb-portion').first()).toHaveCSS('color','rgb(224, 188, 199)');
+      await shot('menu');
+    }
     if(width!==390)return;
     const read=()=>page.evaluate(uid=>localStorage.getItem('kb:dinner:v1:'+uid),user.id);
     const before=await read();
