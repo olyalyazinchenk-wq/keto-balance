@@ -22,6 +22,9 @@ for (const width of [320,360,390,393,427]) {
     await expect(id('food-app-shell')).toHaveAttribute('data-design','garnet');
     if(width===427) await page.addStyleTag({content:'html{font-size:125% !important}'});
     await expect(page.locator('.g-stage img')).toHaveAttribute('src',/garnet/);
+    await expect(page.locator('.ff-proof__nav')).toHaveCSS('background-color','rgb(28, 3, 17)');
+    await expect(id('bottom-nav-today')).toHaveCSS('color','rgb(255, 153, 110)');
+    await expect(page.locator('.ff-proof__brand')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
     await shot('home');
     await page.locator('.g-dates button').last().click();
     await page.locator('.g-dates button').first().click();
@@ -122,3 +125,38 @@ for (let mask=0; mask<8; mask++) {
     await check(false);
   });
 }
+
+test('Garnet recovers after two timeouts, then reopens both learning sections',async({createSession})=>{
+  test.setTimeout(65000);
+  const session=await createSession({id:Date.now()%1000000000,first_name:'Demo'});
+  await activateSyntheticPremium(session);
+  const {page}=session;
+  let calls=0;
+  await page.route('**/api/education/guides',async route=>{
+    if(++calls<=2) {
+      // Deliberately leave each request pending until the app aborts it.
+      return;
+    }
+    await route.continue();
+  });
+  await page.goto('/?design=garnet');
+  await passNewUserStartGate(page);
+  await page.getByTestId('submit-settings-btn').click();
+  await page.getByTestId('home-open-education').click();
+  const retry=page.getByTestId('guides-retry-btn');
+  await expect(retry).toBeVisible({timeout:38000});
+  expect(calls).toBe(2);
+  await retry.click();
+  const loaded=async(kind:string)=>{
+    const screen=page.getByTestId(kind+'-screen');
+    await expect(screen.getByTestId('education-guides-container')).toBeVisible();
+    await expect(screen.locator('[data-testid^="guide-card-"]').first()).toBeVisible();
+    await page.getByTestId('app-back-button').click();
+  };
+  await loaded('education');
+  for(const kind of ['guides','education','guides']){
+    await page.getByTestId('home-open-'+kind).click();
+    await loaded(kind);
+  }
+  expect(calls).toBe(3);
+});

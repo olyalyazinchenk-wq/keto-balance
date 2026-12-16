@@ -1,13 +1,13 @@
 @font-face{font-family:Garnet;src:url('/garnet/CormorantGaramond_400Regular.woff') format('woff');font-display:swap}
 @font-face{font-family:Garnet;src:url('/garnet/CormorantGaramond_400Regular_Italic.woff') format('woff');font-style:italic;font-display:swap}
 .ff-proof[data-design=garnet]{--wine:#1c0311;--nectar:#ff996e;--cream:#fff4e5;--silk:#603040;--bloom:#360e22;--g-font:Garnet,Georgia,serif}
-html .ff-proof[data-design=garnet] :is(.ff-proof__header,.ff-proof__nav){
+html .ff-proof[data-design=garnet][data-view] :is(.ff-proof__header,.ff-proof__nav){
  background:var(--wine);color:var(--cream);border-color:var(--silk);box-shadow:none
 }
-html .ff-proof[data-design=garnet] :is(.ff-proof__brand,.ff-proof__nav-btn,.ff-proof__help-btn){
+html .ff-proof[data-design=garnet][data-view] :is(.ff-proof__brand,.ff-proof__nav-btn,.ff-proof__help-btn){
  background:transparent;color:var(--cream);box-shadow:none;border:none
 }
-html .ff-proof[data-design=garnet] .ff-proof__nav-btn[aria-current=page]{background:transparent;color:var(--nectar)}
+html .ff-proof[data-design=garnet][data-view] .ff-proof__nav-btn[aria-current=page]{background:transparent;color:var(--nectar)}
 html .ff-proof[data-design=garnet] .ff-proof__nav{bottom:0;border-radius:0;width:100%;max-width:none;padding:6px max(6px,(100% - 580px)/2) calc(6px + max(env(safe-area-inset-bottom),var(--kb-safe-bottom,0px)) + var(--kb-content-bottom,0px))}
 html .ff-proof[data-design=garnet] .ff-proof__nav-btn{font-size:.74rem}
 html .ff-proof[data-design=garnet] .ff-proof__header{padding-bottom:3px;padding-top:calc(3px + max(env(safe-area-inset-top),var(--kb-safe-top,0px)) + var(--kb-content-top,0px))}
@@ -76,7 +76,22 @@ html .ff-proof[data-design=garnet] [role=timer] button{background:var(--silk);mi
 @media(max-height:650px){.g-title{padding-top:20svh}.g-next{padding-block:5px}.g-next img{width:38px;height:38px}}
 
 html .ff-proof[data-design=garnet] .ff-proof__nav{left:0;right:0;transform:none}
-html .ff-proof[data-design=garnet] :is(.ff-more,.editorial-picker,.editorial-detail,[data-view=menu]) h1{font-family:var(--g-font);}
+html .ff-proof[data-design=garnet] :is(.ff-more,.editorial-picker,.editorial-detail) h1,
+html .ff-proof[data-design=garnet][data-view=menu] h1{font-family:var(--g-font);}
 html .ff-proof[data-design=garnet] .ff-more-link[aria-pressed=true]{background:var(--wine);color:var(--cream)}
 html .ff-proof[data-design=garnet] .ff-more-link[aria-pressed=true] span{color:var(--nectar)}
 html .ff-proof[data-design=garnet] .g-guide-open{background:var(--wine);color:var(--cream)}
+
+/* Keep secondary pages in the same palette when Telegram uses dark mode. */
+html[data-kb-theme=dark] .ff-proof[data-design=garnet],
+html[data-kb-theme=dark] .ff-proof[data-design=garnet] :is(.ff-more,.ff-today,.editorial-picker,.food-shopping,.editorial-detail){
+ --kb-bg:var(--wine);--kb-surface:var(--bloom);--kb-border:var(--silk);--kb-text-1:var(--cream);--kb-text-2:#f4ddda;--kb-text-3:#e0bcc7;
+ --ff-bg:var(--wine);--ff-surface:var(--bloom);--ff-ink:var(--cream);--ff-muted:#e0bcc7;--ff-line:var(--silk);
+ --rc-paper:var(--wine);--rc-ink:var(--cream);--rc-soft:var(--bloom)
+}
+html[data-kb-theme=dark] .ff-proof[data-design=garnet] :is(.ff-learning-card,.ff-more-link,.editorial-shortcuts button span){
+ background:var(--bloom);color:var(--cream);border-color:var(--silk)
+}
+html[data-kb-theme=dark] .ff-proof[data-design=garnet] :is(.ff-learning-card strong,.editorial-recipe-row strong,.ff-section-title h2){
+ background:transparent;color:var(--cream)
+}
