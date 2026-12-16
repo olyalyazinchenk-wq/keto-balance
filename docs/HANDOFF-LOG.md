@@ -1,6 +1,11 @@
 # Журнал передачи работы
 Новые записи добавлять в начало после заголовка. Это история; актуальный статус хранится только в CURRENT-STATE.md.
 
+## 2026-12-16, утро — [черновик #65](https://github.com/olyalyazinchenk-wq/keto-balance/pull/65) и состояние стенда
+- GPT/Codex, ChatGPT Work, docs/context-sync-20261216. База master e396d95a302a5f0284a658706b5e27aa7dc8feaf, [обновление сводки](https://github.com/olyalyazinchenk-wq/keto-balance/commit/2b25bc0f007f08b947663c77ddc595debda190cb). Только CURRENT-STATE и HANDOFF-LOG.
+- #65 source d9b40b838c9bb10ebf2f7090dd914f323dec97bc и docs HEAD 1aa8ac5f2f8ac76ed55eb654e59c24c9f62e567e прошли CI push/PR. По отчёту от 16.12 staging отвечает версией #63 (ec0453b, build 1d64fc28f1db753a, catalog 7e7520e3111d8efe). Установка #65 не заявлена. Проверенный deployed SHA, дата личной проверки и биллинг UNKNOWN.
+- Далее проверить версию, непрерывность за сутки, телефон и сохранение покупок, #17/#24, WP1 и восстановление перед решением по #65. Продуктовые PR без слияния.
+
 ## 2026-12-15, утро — Draft #63 и новые установочные отчёты
 - GPT/Codex, ChatGPT Work; baseline0326ae3dcce16fbc91e1220a6e95e9027dfc6151; docs/context-sync-20261215. Только CURRENT-STATE/HANDOFF-LOG.
 - #63 docs HEAD064c3b5, sourceec0453b9a1e7c82afefdd3dde3c1429f5f51c010; CI HEAD49434427774/49434419149 и source49432366003/49432374447 success. Месячная ротация/январская owner-only примерка/КБЖУ candidate/ручное продление опубликованы, допуска и реальных оплат нет.
