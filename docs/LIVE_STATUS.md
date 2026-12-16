@@ -1,5 +1,9 @@
 # LIVE STATUS — Кето Баланс
 
+## 16.12.2026 · 09:55 МСК · Гранатовый вечер в закрытом Telegram
+
+Codex Windows, [PR № 65](https://github.com/olyalyazinchenk-wq/keto-balance/pull/65), feat/garnet-kitchen-20261216 от 1aa8ac5 поверх № 63. В 09:52 МСК на существующей ВМ обновили только Mini App в staging для владельца. Было ec0453b / 1d64fc28f1db753a, стало 01bffd8f4bb27ec24650b0369af9f129fb75a7d8 / a577de1f1253e0ed. Каталог 7e7520e3111d8efe. Бот прежний. [Ветка](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49738121925) и [PR](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49738131608) прошли проверки. Зашифрованные копии проверены восстановлением. В Telegram Web два запуска через штатную кнопку, «Ещё» → «Гранатовый вечер» включён, рецепт, шаги и сохранённые покупки открылись. Телефоны, личная приёмка, фотографии, редакторские расхождения и сутки наблюдения остаются открытыми. [Проверки и возврат прежнего приложения](evidence/reports/GARNET_20261216.md).
+
 ## 15.12.2026 · Закрытая установка января
 
 По подтверждению Ольги в 03:58 МСК на существующей ВМ установлены Mini App и один бот из ec0453b9a1e7c82afefdd3dde3c1429f5f51c010, build 1d64fc28f1db753a. [PR #63](https://github.com/olyalyazinchenk-wq/keto-balance/pull/63) остаётся черновиком. [Ветка](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49432366003) и [PR](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49432374447) прошли все проверки. Изменения документации после установки не переключают сервер.
