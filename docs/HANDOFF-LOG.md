@@ -1,6 +1,11 @@
 # Журнал передачи работы
 Новые записи добавлять в начало после заголовка. Это история; актуальный статус хранится только в CURRENT-STATE.md.
 
+## 2026-12-16, вечер — [отчёт об установке #65](https://github.com/olyalyazinchenk-wq/keto-balance/blob/a76fb8bdf837393264e47ff3ea3c9981bf24a149/docs/evidence/reports/KITCHEN_20261216.md)
+- GPT/Codex, ChatGPT Work, docs/context-sync-20261216-evening. База master 7fe130844db812cfeed946af77d44418f941d97f, [сводка](https://github.com/olyalyazinchenk-wq/keto-balance/commit/bde1d54ac05716458db09169cbe0406bb0e20e99). Только CURRENT-STATE и HANDOFF-LOG.
+- CI push/PR успешен для source 2b4ab724901c9be275078ffe8f8bc28a5cc5aefb и docs HEAD a76fb8bdf837393264e47ff3ea3c9981bf24a149. По отчёту 19:17 МСК staging на 2b4ab72, build 1eef380cc9ea42a0, catalog 7e7520e3111d8efe. Описание PR отстаёт. Telegram Web и восстановление — отчёт исполнителя. Проверенный deployed SHA, дата прямой проверки и биллинг UNKNOWN.
+- Далее сверка версии, телефоны, пробная готовка и документы. Полные сутки журналов проверить после 17.12 19:18 МСК при той же сборке. Продуктовые PR не объединялись.
+
 ## 2026-12-16, утро — [черновик #65](https://github.com/olyalyazinchenk-wq/keto-balance/pull/65) и состояние стенда
 - GPT/Codex, ChatGPT Work, docs/context-sync-20261216. База master e396d95a302a5f0284a658706b5e27aa7dc8feaf, [обновление сводки](https://github.com/olyalyazinchenk-wq/keto-balance/commit/2b25bc0f007f08b947663c77ddc595debda190cb). Только CURRENT-STATE и HANDOFF-LOG.
 - #65 source d9b40b838c9bb10ebf2f7090dd914f323dec97bc и docs HEAD 1aa8ac5f2f8ac76ed55eb654e59c24c9f62e567e прошли CI push/PR. По отчёту от 16.12 staging отвечает версией #63 (ec0453b, build 1d64fc28f1db753a, catalog 7e7520e3111d8efe). Установка #65 не заявлена. Проверенный deployed SHA, дата личной проверки и биллинг UNKNOWN.
