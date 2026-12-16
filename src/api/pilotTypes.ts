@@ -111,6 +111,7 @@ export interface PilotCatalogV1 {
   recipes: Recipe[];
   nutrition_status: 'unverified';
   access?: 'preview' | 'full';
+  default_design?: 'garnet';
   preview_released_ids?: string[];
   catalog_month?: string;
 }

@@ -752,6 +752,11 @@ def create_app(
     release_bundle = (resolved_dist / "release.json").is_file()
 
     def catalog_for_access(data, target_uid, is_owner):
+        # Decide before first paint. Never inherit a presentation flag from an archive.
+        data = dict(data)
+        data.pop("default_design", None)
+        if is_owner and active_settings.app_stage == "staging" and active_settings.access_mode == "owner":
+            data["default_design"] = "garnet"
         if is_owner and not release_bundle:
             return {**data, 'access':'full'}
         # Old snapshots can contain inactive modes. Never send those cards to WebViews.

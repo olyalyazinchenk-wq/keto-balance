@@ -525,7 +525,6 @@ export function FoodFirstApp({
     } catch { return null; }
   });
   const [stage, setStage] = useState('');
-  const staging = stage === 'staging';
   const owner = subscription?.tier === 'owner';
   useEffect(() => {
     if (!owner) return;
@@ -536,8 +535,8 @@ export function FoodFirstApp({
       .catch(() => {});
     return () => controller.abort();
   }, [owner]);
-  const canReview = owner && (staging || stage === 'test') && !!sessionToken;
-  const garnet = designChoice ?? (owner && staging);
+  const canReview = owner && (stage === 'staging' || stage === 'test') && !!sessionToken;
+  const garnet = designChoice ?? (catalog.default_design === 'garnet');
   const dinner = {
     previousPlan: previousPlan?.key === key ? restoreDinner(previousPlan.plan, options) : null,
     rememberPlan: (plan: Dinner | null) => setPreviousPlan(plan ? {key,plan} : null),

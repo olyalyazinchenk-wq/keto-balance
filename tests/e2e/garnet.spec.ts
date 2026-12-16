@@ -176,3 +176,45 @@ test('new client can loosen time only and preview a quick dinner without changin
   await expect(page.getByTestId('more-screen')).toBeVisible();
   await expect(page.getByText('Пробная кухня')).toHaveCount(0);
 });
+
+test('saved basket never changes position on late owner theme resolution', async({createSession})=>{
+  const {page}=await createSession({id:Date.now()%1000000000,first_name:'Demo'},{viewport:{width:390,height:844}});
+  await page.route('**/api/catalog*',async route=>{
+    const res=await route.fetch();
+    const body=await res.json();
+    if(body.catalog_id)body.default_design='garnet';
+    await route.fulfill({response:res,json:body});
+  });
+  await page.route('**/api/subscription',async route=>{
+    const res=await route.fetch();
+    await route.fulfill({response:res,json:{...await res.json(),tier:'owner'}});
+  });
+  await page.route('**/api/version',async route=>{
+    await new Promise(resolve=>setTimeout(resolve,1800));
+    await route.fulfill({json:{appStage:'staging'}});
+  });
+  await page.goto('/');
+  await passNewUserStartGate(page);
+  await page.getByTestId('submit-settings-btn').click();
+  await page.locator('.g-buy').click();
+  await page.getByText('Открыть список покупок',{exact:true}).click();
+  await page.getByTestId('supplies').waitFor();
+  const late=page.waitForResponse(r=>r.url().endsWith('/api/version'));
+  await page.reload();
+  const button=page.getByRole('button',{name:'Продолжить покупки',exact:true});
+  await button.waitFor();
+  expect(await page.getByTestId('food-app-shell').getAttribute('data-design')).toBe('garnet');
+  await page.evaluate(()=>document.fonts.ready);
+  const first=await button.boundingBox();
+  await late;
+  await expect(page.getByRole('button',{name:'Продолжить покупки',exact:true})).toBeVisible();
+  const last=await button.boundingBox();
+  expect(Math.abs(first!.y-last!.y)).toBeLessThan(2);
+  await button.click();
+  await expect(page.getByTestId('supplies')).toBeVisible();
+  await page.getByTestId('bottom-nav-more').click();
+  await page.getByRole('button',{name:/Гранатовый вечер/}).click();
+  await page.goto('/');
+  await page.getByTestId('food-today').waitFor();
+  await expect(page.locator('.g-buy')).toHaveCount(0);
+});

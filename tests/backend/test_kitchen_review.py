@@ -27,6 +27,8 @@ class KitchenReviewTest(unittest.TestCase):
             path = "/api/owner/kitchen-review"
             owner = {"Authorization": "Bearer kitchen-test-owner"}
             reader = {"Authorization": "Bearer kitchen-test-reader"}
+            self.assertEqual(closed.get('/api/catalog', headers=owner).json().get('default_design'), 'garnet')
+            self.assertNotIn('default_design', client("test","public").get('/api/catalog', headers=reader).json())
             self.assertIn(closed.get(path).status_code, (401,403))
             self.assertIn(closed.get(path,headers=reader).status_code, (401,403))
             self.assertEqual(client("test","public").get(path,headers=owner).status_code,403)
