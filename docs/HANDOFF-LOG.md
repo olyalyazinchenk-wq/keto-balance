@@ -1,5 +1,9 @@
 # Журнал передачи работы
 
+## 16.12.2026 · 19:17 МСК · пробная кухня и быстрый подбор
+
+Codex Windows · [PR № 65](https://github.com/olyalyazinchenk-wq/keto-balance/pull/65) · feat/garnet-kitchen-20261216 от 7302bd4. На существующей ВМ в закрытом staging переход c2559ae / 56347efb9dceb127 → e7cb24b / b3cf7aedf988a0d5 → 2b4ab724901c9be275078ffe8f8bc28a5cc5aefb / 1eef380cc9ea42a0. [Проверки ветки](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49842956783) и [PR](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49842970104) успешны. Проверены повторные входы в Telegram Web, покупки, фильтр времени и «Ещё → Пробная кухня». Внутри 5 быстрых и 4 исправленных варианта только для владельца. Основной каталог прежний. [Проверки, ограничения и возврат](evidence/reports/KITCHEN_20261216.md). Далее нужна пробная готовка, проверка физических устройств, документов и журналов после 17.12 19:18 МСК. Автоматический контроль не назначен.
+
 ## 16.12.2026 · 14:34 МСК · сверка фильтров и подготовка релиза
 
 Codex Windows, [PR № 65](https://github.com/olyalyazinchenk-wq/keto-balance/pull/65), feat/garnet-kitchen-20261216 от 97e713d. Существующий закрытый staging обновлён с cce8167 / 6d1a0bb8a30ea0bd до c2559aeeddd3a8be04c27e746e05b2e5d3dc4c07 / 56347efb9dceb127. Каталог 7e7520e3111d8efe. [Проверки ветки](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49785656372) и [PR](https://github.com/olyalyazinchenk-wq/keto-balance/actions/runs/49785666933) успешны. В Telegram Web два входа, доступ к прежнему меню, покупкам и пошаговой готовке. Адрес и бот не меняли, платежи выключены. [План и критерии](plans/RELEASE_GARNET_20261216.md) · [Результаты и актуальный откат](evidence/reports/FILTERS_20261216.md). Не запускать приглашения и платный доступ. Следующие этапы — проверка содержания, физические телефоны, документы, оценка журналов после 17.12 14:35 МСК. Автоматический контроль не назначен.
