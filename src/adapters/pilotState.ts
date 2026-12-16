@@ -45,9 +45,10 @@ export function preferencesToUserProfile(prefs: PilotPreferencesV1 | null): User
   const allergies: string[] = [];
   const disliked: string[] = [];
 
+  if (!Array.isArray(prefs.restrictions)) throw new TypeError('Invalid restrictions');
   for (const token of prefs.restrictions) {
     const entry = RESTRICTION_MAP[token];
-    if (!entry) {
+    if (typeof token !== "string" || !Object.prototype.hasOwnProperty.call(RESTRICTION_MAP, token)) {
       throw new Error(`Unknown restriction token: ${token}`);
     }
     if (entry.field === 'allergies') {

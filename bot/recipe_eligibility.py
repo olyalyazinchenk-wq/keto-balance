@@ -182,6 +182,8 @@ def ingredient_has_allergen(ing_norm: str, cat: str) -> bool:
 
 def ingredient_has_disliked(ing_norm: str, dis_norm: str) -> bool:
     if dis_norm in ("печень и субпродукты", "субпродукты", "печень"):
+        # Ignore only the standalone cooking adjective, never a following liver ingredient.
+        ing_norm = re.sub(r"(?:^| )запеченн(?:ая|ое|ые|ый|ой|ого|ых|ую|ым|ыми)(?= |$)", " ", ing_norm)
         return any(k in ing_norm for k in ("печен", "сердц", "сердеч", "сердец", "субпродукт", "костный бульон")) or ("костн" in ing_norm and "бульон" in ing_norm)
     elif dis_norm in ("грибы", "гриб"):
         return "гриб" in ing_norm or "шампиньон" in ing_norm
@@ -223,17 +225,17 @@ def extract_profile_rules(profile: Any) -> Dict[str, Any]:
     if settings and isinstance(settings, dict):
         rules["approach"] = settings.get("approach")
         rules["prep_time_max"] = settings.get("prepTimeMax")
-        restrictions = settings.get("restrictions") or []
+        restrictions = settings.get("restrictions", [])
+        if not isinstance(restrictions, list):
+            rules["invalid_restrictions"] = True
+            return rules
         for token in restrictions:
-            token_str = str(token)
-            if token_str in RESTRICTION_MAP:
-                field, val = RESTRICTION_MAP[token_str]
-                if field == "allergies":
-                    if val not in rules["allergies"]:
-                        rules["allergies"].append(val)
-                elif field == "disliked":
-                    if val not in rules["disliked"]:
-                        rules["disliked"].append(val)
+            if not isinstance(token, str) or token not in RESTRICTION_MAP:
+                rules["invalid_restrictions"] = True
+                return rules
+            field, val = RESTRICTION_MAP[token]
+            if val not in rules[field]:
+                rules[field].append(val)
 
     if "allergies" in p_dict and isinstance(p_dict["allergies"], list):
         for a in p_dict["allergies"]:
@@ -262,6 +264,8 @@ def is_recipe_allowed(recipe: Dict[str, Any], profile: Any) -> Tuple[bool, str]:
         return True, ""
 
     rules = extract_profile_rules(profile)
+    if rules.get("invalid_restrictions"):
+        return False, "Не удалось прочитать ограничения. Проверьте настройки питания."
 
     # 1. Неуточнённые индивидуальные аллергии
     allergy_note = rules.get("allergy_note")

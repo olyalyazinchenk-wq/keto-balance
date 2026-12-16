@@ -193,3 +193,18 @@ test('Recipe eligibility and safety filtering (P05)', async (t) => {
     assert.equal(isRecipeAllowed(caesarWithMayo, eggProfile), false, 'Mayonnaise must be blocked when eggs are excluded');
   });
 });
+
+test('cooking method does not mask real offal, including legacy settings', () => {
+  const {isRecipeAllowed} = loadTs('src/domain/eligibility.ts');
+  const {preferencesToUserProfile} = loadTs('src/adapters/pilotState.ts');
+  const profile = restrictions => preferencesToUserProfile({confirmed18Plus:true, approach:'keto', prepTimeMax:0, restrictions});
+  for (const item of ['Запечённая куриная грудка','Запечённая печень','Курица с запечёнными сердечками','Печёночный паштет']) {
+    for (const token of ['exclude_offal','no_offal']) {
+      const recipe = {id:'sample',title:item,mode:'keto',ing:[[item,'100 г']]};
+      assert.equal(isRecipeAllowed(recipe,profile([token])),item==='Запечённая куриная грудка');
+    }
+  }
+  for (const invalid of [['exclude_fish','unknown'],['constructor'],['__proto__'],null,'',{}]) {
+    assert.throws(()=>profile(invalid),/restriction/);
+  }
+});
